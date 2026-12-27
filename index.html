@@ -81,12 +81,13 @@
         </button>
       </nav>
 
-      <!-- Live Status Badge + Refresh + Subtle Upload CSV Fallback -->
+      <!-- Live Status Badge + Refresh -->
       <div class="flex items-center gap-2 shrink-0 order-2 sm:order-3">
         <div id="live-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#1e293b] border border-[#334155] text-[11px] font-semibold text-slate-200">
           <span id="live-status-dot" class="w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse"></span>
           <span id="live-status-text">Loading live sheet...</span>
         </div>
+        <span id="last-updated" class="text-[11px] text-slate-400 whitespace-nowrap" title="Data last refreshed">Updated —</span>
 
         <button type="button" id="refresh-data-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1e293b] hover:bg-[#334155] border border-[#334155] hover:border-[#38bdf8]/60 text-xs font-semibold text-[#f8fafc] transition" title="Re-fetch live Google Sheet">
           <svg id="refresh-icon" class="w-3.5 h-3.5 text-[#38bdf8] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -95,10 +96,6 @@
           <span class="hidden md:inline">Refresh Data</span>
         </button>
 
-        <label for="csv-upload-input" class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-[#1e293b] border border-[#334155]/80 text-[11px] font-medium text-slate-400 hover:text-slate-200 transition" title="Upload a local CSV file fallback">
-          <span>Upload CSV</span>
-          <input id="csv-upload-input" type="file" accept=".csv,text/csv" class="hidden" />
-        </label>
       </div>
     </div>
   </header>
@@ -142,20 +139,12 @@
 
       <!-- Charts Row -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Monthly Activity Chart with Journeys / Miles Toggle -->
+        <!-- Monthly Activity Chart -->
         <div class="lg:col-span-7 bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h3 class="text-base font-bold text-[#f8fafc]">Monthly Activity</h3>
-              <p id="monthly-chart-sub" class="text-xs text-slate-400">Unique journeys per month</p>
-            </div>
-            <div class="inline-flex bg-[#0f172a] p-1 rounded-xl border border-[#334155]">
-              <button type="button" id="toggle-monthly-journeys" class="px-3 py-1 rounded-lg text-xs font-semibold transition bg-[#38bdf8] text-[#0f172a]">
-                Journeys
-              </button>
-              <button type="button" id="toggle-monthly-miles" class="px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
-                Miles
-              </button>
+              <p class="text-xs text-slate-400">Journeys and miles travelled per month · last 12 months</p>
             </div>
           </div>
           <div class="h-80 relative">
@@ -163,7 +152,7 @@
           </div>
         </div>
 
-        <!-- Journeys by Operator Horizontal Bar Chart -->
+        <!-- Journeys by Operator Line Chart -->
         <div class="lg:col-span-5 bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
           <div class="mb-4">
             <h3 class="text-base font-bold text-[#f8fafc]">Journeys by Operator</h3>
@@ -400,7 +389,6 @@
           recent_journeys: []
         },
         activePage: 'overview',
-        monthlyMetric: 'journeys',
         charts: {},
         rsSort: { key: 'sightings', dir: 'desc' },
         stSort: { key: 'total', dir: 'desc' }
@@ -426,6 +414,17 @@
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-rose-400';
         }
+      }
+
+      function updateLastRefreshed() {
+        const refreshedAt = new Date();
+        const formatted = new Intl.DateTimeFormat(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        }).format(refreshedAt);
+        const label = document.getElementById('last-updated');
+        label.textContent = `Updated ${formatted}`;
+        label.title = `Data last refreshed ${formatted}`;
       }
 
       function showBanner(msg, type = 'info') {
@@ -601,6 +600,7 @@
               return;
             }
             state.data = processCSVRows(results.data);
+            updateLastRefreshed();
             setStatus('live', `Live · ${state.data.summary.unique_journeys.toLocaleString()} journeys`);
             if (isManual) {
               showBanner(`Refreshed live sheet: ${state.data.summary.unique_journeys.toLocaleString()} unique journeys loaded.`, 'success');
@@ -612,7 +612,7 @@
           error: (err) => {
             icon.classList.remove('animate-spin');
             setStatus('offline', 'Offline / Fallback');
-            showBanner(`Could not fetch live Google Sheet (${err?.message || 'network or CORS error'}). You can use "Upload CSV" as a fallback.`, 'error');
+            showBanner(`Could not fetch live Google Sheet (${err?.message || 'network or CORS error'}). Use "Refresh Data" to try again.`, 'error');
           }
         });
       }
@@ -651,7 +651,7 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-              x: { beginAtZero: true, grid: { color: '#334155' } },
+              x: { beginAtZero: true, grid: { color: '#334155' }, ticks: { precision: 0 } },
               y: { grid: { display: false }, ticks: { font: { size: 11 } } }
             }
           }
@@ -661,35 +661,71 @@
       }
 
       function renderMonthlyChart() {
-        const isMiles = state.monthlyMetric === 'miles';
-        document.getElementById('monthly-chart-sub').textContent = isMiles ? 'Total miles travelled per month' : 'Unique journeys per month';
-
-        document.getElementById('toggle-monthly-journeys').className = !isMiles
-          ? 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-[#38bdf8] text-[#0f172a]'
-          : 'px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
-        document.getElementById('toggle-monthly-miles').className = isMiles
-          ? 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-[#22c55e] text-[#0f172a]'
-          : 'px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+        const now = new Date();
+        const monthValues = [];
+        for (let i = 11; i >= 0; i -= 1) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          monthValues.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+        const monthMap = new Map(state.data.monthly.map(m => [m.month, m]));
+        const chartRows = monthValues.map(month => {
+          const data = monthMap.get(month);
+          return data ? data : { month, journeys: 0, miles: 0 };
+        });
 
         destroyChart('monthly');
         state.charts.monthly = new Chart(document.getElementById('chart-monthly'), {
           type: 'bar',
           data: {
-            labels: state.data.monthly.map(m => m.month),
-            datasets: [{
-              label: isMiles ? 'Miles' : 'Journeys',
-              data: state.data.monthly.map(m => (isMiles ? +m.miles.toFixed(1) : m.journeys)),
-              backgroundColor: isMiles ? 'rgba(34, 197, 94, 0.85)' : 'rgba(56, 189, 248, 0.85)',
-              borderRadius: 4
-            }]
+            labels: chartRows.map(m => m.month),
+            datasets: [
+              {
+                type: 'bar',
+                label: 'Journeys',
+                data: chartRows.map(m => m.journeys),
+                yAxisID: 'yJourneys',
+                backgroundColor: 'rgba(56, 189, 248, 0.85)',
+                borderRadius: 4
+              },
+              {
+                type: 'line',
+                label: 'Miles',
+                data: chartRows.map(m => +m.miles.toFixed(1)),
+                yAxisID: 'yMiles',
+                borderColor: '#22c55e',
+                backgroundColor: '#22c55e',
+                pointBackgroundColor: '#22c55e',
+                pointBorderColor: '#f8fafc',
+                pointBorderWidth: 1,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                borderWidth: 2,
+                tension: 0.25
+              }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            plugins: { legend: { display: true, position: 'top' } },
             scales: {
               x: { grid: { display: false }, ticks: { maxRotation: 45, font: { size: 10 } } },
-              y: { beginAtZero: true, grid: { color: '#334155' } }
+              yJourneys: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                grid: { color: '#334155' },
+                title: { display: true, text: 'Journeys', color: '#38bdf8' },
+                ticks: { precision: 0, color: '#38bdf8' }
+              },
+              yMiles: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: 'Miles', color: '#22c55e' },
+                ticks: { color: '#22c55e' }
+              }
             }
           }
         });
@@ -915,15 +951,6 @@
       document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
       document.getElementById('refresh-data-btn').addEventListener('click', () => fetchLiveSheet(true));
 
-      document.getElementById('toggle-monthly-journeys').addEventListener('click', () => {
-        state.monthlyMetric = 'journeys';
-        renderMonthlyChart();
-      });
-      document.getElementById('toggle-monthly-miles').addEventListener('click', () => {
-        state.monthlyMetric = 'miles';
-        renderMonthlyChart();
-      });
-
       document.getElementById('journey-search').addEventListener('input', renderJourneysTable);
       document.getElementById('rs-class-filter').addEventListener('change', renderRollingStockTables);
       document.getElementById('rs-unit-search').addEventListener('input', renderRollingStockTables);
@@ -957,27 +984,6 @@
           btn.textContent = `${btn.textContent} ${state.stSort.dir === 'desc' ? '↓' : '↑'}`;
           renderStationsTable();
         });
-      });
-
-      document.getElementById('csv-upload-input').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        Papa.parse(file, {
-          header: true,
-          skipEmptyLines: true,
-          complete: (results) => {
-            if (!results?.data?.length) {
-              showBanner('The selected CSV file is empty.', 'error');
-              return;
-            }
-            state.data = processCSVRows(results.data);
-            setStatus('local', `Local CSV · ${state.data.summary.unique_journeys.toLocaleString()} journeys`);
-            showBanner(`Loaded local CSV "${file.name}": ${state.data.summary.unique_journeys.toLocaleString()} unique journeys.`, 'success');
-            renderActivePage();
-          },
-          error: (err) => showBanner(`CSV parse error: ${err?.message || 'unknown error'}`, 'error')
-        });
-        e.target.value = '';
       });
 
       // Boot: fetch live Google Sheet immediately
