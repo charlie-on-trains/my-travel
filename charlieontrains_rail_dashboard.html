@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CharlieOnTrains — Rail Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- PapaParse CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            slatebg: '#0f172a',
+            slatecard: '#1e293b',
+            slateborder: '#334155',
+            slatetext: '#f8fafc',
+            railsky: '#38bdf8',
+            railgreen: '#22c55e'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-[#f8fafc] antialiased">
+
+  <!-- Prominent Top Header -->
+  <header class="sticky top-0 z-40 border-b border-[#334155] bg-[#0f172a]/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/40 flex items-center justify-center">
+          <svg class="w-5 h-5 text-[#38bdf8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="14" rx="3" />
+            <path d="M4 11h16" />
+            <path d="M8 17l-2 4" />
+            <path d="M16 17l2 4" />
+            <circle cx="8.5" cy="14" r="1" fill="currentColor" />
+            <circle cx="15.5" cy="14" r="1" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-[#f8fafc] leading-none">CharlieOnTrains</h1>
+          <p class="text-[11px] font-medium text-[#38bdf8] mt-0.5">Rail Dashboard</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs (3 Pages) -->
+      <nav class="flex items-center gap-1 bg-[#1e293b] p-1 rounded-xl border border-[#334155] order-3 w-full sm:w-auto sm:order-2 justify-center" aria-label="Dashboard Pages">
+        <button type="button" data-page="overview" class="nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-[#38bdf8] text-[#0f172a] shadow-sm">
+          Overview
+        </button>
+        <button type="button" data-page="rolling-stock" class="nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-[#334155]/60">
+          Rolling Stock
+        </button>
+        <button type="button" data-page="stations" class="nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-[#334155]/60">
+          Visited Stations
+        </button>
+      </nav>
+
+      <!-- Live Status Badge + Refresh + Subtle Upload CSV Fallback -->
+      <div class="flex items-center gap-2 shrink-0 order-2 sm:order-3">
+        <div id="live-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#1e293b] border border-[#334155] text-[11px] font-semibold text-slate-200">
+          <span id="live-status-dot" class="w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse"></span>
+          <span id="live-status-text">Loading live sheet...</span>
+        </div>
+
+        <button type="button" id="refresh-data-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1e293b] hover:bg-[#334155] border border-[#334155] hover:border-[#38bdf8]/60 text-xs font-semibold text-[#f8fafc] transition" title="Re-fetch live Google Sheet">
+          <svg id="refresh-icon" class="w-3.5 h-3.5 text-[#38bdf8] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1120.49 15M3.51 9A9 9 0 0118.36 5.64" />
+          </svg>
+          <span class="hidden md:inline">Refresh Data</span>
+        </button>
+
+        <label for="csv-upload-input" class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-[#1e293b] border border-[#334155]/80 text-[11px] font-medium text-slate-400 hover:text-slate-200 transition" title="Upload a local CSV file fallback">
+          <span>Upload CSV</span>
+          <input id="csv-upload-input" type="file" accept=".csv,text/csv" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Status / Error Banner -->
+    <div id="status-banner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3"></div>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 1: OVERVIEW                                                    -->
+    <!-- =================================================================== -->
+    <section id="page-overview" class="page-section space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#f8fafc]">Overview</h2>
+        <p class="text-sm text-slate-400 mt-1">Journey totals, monthly activity, operator breakdown, and latest trips.</p>
+      </div>
+
+      <!-- EXACTLY 4 Top KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unique Journeys</div>
+          <div id="kpi-journeys" class="text-3xl font-extrabold text-[#f8fafc] mt-2 tabular-nums">—</div>
+        </div>
+
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Distance</div>
+          <div id="kpi-distance" class="text-3xl font-extrabold text-[#38bdf8] mt-2 tabular-nums">—</div>
+        </div>
+
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unique Stations</div>
+          <div id="kpi-stations" class="text-3xl font-extrabold text-[#22c55e] mt-2 tabular-nums">—</div>
+        </div>
+
+        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unique Rolling Stock</div>
+          <div id="kpi-units" class="text-3xl font-extrabold text-[#f8fafc] mt-2 tabular-nums">—</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Monthly Activity Chart with Journeys / Miles Toggle -->
+        <div class="lg:col-span-7 bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-[#f8fafc]">Monthly Activity</h3>
+              <p id="monthly-chart-sub" class="text-xs text-slate-400">Unique journeys per month</p>
+            </div>
+            <div class="inline-flex bg-[#0f172a] p-1 rounded-xl border border-[#334155]">
+              <button type="button" id="toggle-monthly-journeys" class="px-3 py-1 rounded-lg text-xs font-semibold transition bg-[#38bdf8] text-[#0f172a]">
+                Journeys
+              </button>
+              <button type="button" id="toggle-monthly-miles" class="px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+                Miles
+              </button>
+            </div>
+          </div>
+          <div class="h-80 relative">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+
+        <!-- Journeys by Operator Horizontal Bar Chart -->
+        <div class="lg:col-span-5 bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-[#f8fafc]">Journeys by Operator</h3>
+            <p class="text-xs text-slate-400">Ranked by unique journeys</p>
+          </div>
+          <div class="h-80 relative">
+            <canvas id="chart-operators"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Journeys Table (Latest 20) -->
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-[#f8fafc]">Recent Journeys</h3>
+            <p id="ov-table-count" class="text-xs text-slate-400">Latest 20 deduplicated trips</p>
+          </div>
+          <input id="journey-search" type="search" placeholder="Filter recent journeys..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Date</th>
+                <th class="py-3 px-4 font-semibold">Origin → Destination</th>
+                <th class="py-3 px-4 font-semibold">Operator</th>
+                <th class="py-3 px-4 font-semibold">Headcode / Identity</th>
+                <th class="py-3 px-4 font-semibold text-right">Distance</th>
+                <th class="py-3 px-4 font-semibold text-right">Arrival Delay</th>
+              </tr>
+            </thead>
+            <tbody id="journeys-tbody" class="divide-y divide-[#334155]/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 2: ROLLING STOCK                                               -->
+    <!-- =================================================================== -->
+    <section id="page-rolling-stock" class="page-section hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#f8fafc]">Rolling Stock</h2>
+          <p class="text-sm text-slate-400 mt-1">All logged vehicle rows (including coupled multiple-unit workings).</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <select id="rs-class-filter" class="px-3.5 py-2 rounded-xl bg-[#1e293b] border border-[#334155] text-sm text-[#f8fafc] focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60">
+            <option value="">All Classes</option>
+          </select>
+          <input id="rs-unit-search" type="search" placeholder="Search unit number..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-[#1e293b] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
+        </div>
+      </div>
+
+      <!-- Top 15 Classes Bar Chart -->
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-[#f8fafc]">Top 15 Classes by Sightings</h3>
+          <p class="text-xs text-slate-400">Total vehicle appearances across all journeys</p>
+        </div>
+        <div class="h-80 relative">
+          <canvas id="chart-classes"></canvas>
+        </div>
+      </div>
+
+      <!-- Classes Summary Table -->
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-[#334155]">
+          <h3 class="text-base font-bold text-[#f8fafc]">Classes</h3>
+          <p id="rs-classes-count" class="text-xs text-slate-400">0 classes</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Class</th>
+                <th class="py-3 px-4 font-semibold text-right">Sightings</th>
+                <th class="py-3 px-4 font-semibold text-right">Unique Units</th>
+                <th class="py-3 px-4 font-semibold text-right">Total Distance</th>
+                <th class="py-3 px-4 font-semibold">Operators</th>
+              </tr>
+            </thead>
+            <tbody id="rs-classes-tbody" class="divide-y divide-[#334155]/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Individual Units Table -->
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-[#334155]">
+          <h3 class="text-base font-bold text-[#f8fafc]">Individual Units</h3>
+          <p id="rs-units-count" class="text-xs text-slate-400">0 units</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
+              <tr>
+                <th class="py-3 px-4 font-semibold"><button type="button" data-sort="unit_num" class="rs-sort-btn hover:text-white">Unit</button></th>
+                <th class="py-3 px-4 font-semibold"><button type="button" data-sort="class_num" class="rs-sort-btn hover:text-white">Class</button></th>
+                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="sightings" class="rs-sort-btn text-[#38bdf8]">Sightings ↓</button></th>
+                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="miles" class="rs-sort-btn hover:text-white">Total Distance</button></th>
+                <th class="py-3 px-4 font-semibold">Operators</th>
+                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="last_seen" class="rs-sort-btn hover:text-white">Last Seen</button></th>
+              </tr>
+            </thead>
+            <tbody id="rs-units-tbody" class="divide-y divide-[#334155]/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 3: VISITED STATIONS                                            -->
+    <!-- =================================================================== -->
+    <section id="page-stations" class="page-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#f8fafc]">Visited Stations</h2>
+        <p class="text-sm text-slate-400 mt-1">Departures, arrivals, and operator coverage across visited UK rail stations.</p>
+      </div>
+
+      <!-- Top 15 Most Visited Stations Bar Chart -->
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-[#f8fafc]">Top 15 Most Visited Stations</h3>
+          <p class="text-xs text-slate-400">Departures vs arrivals</p>
+        </div>
+        <div class="h-96 relative">
+          <canvas id="chart-stations"></canvas>
+        </div>
+      </div>
+
+      <!-- Sortable Stations Table -->
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-[#f8fafc]">Stations</h3>
+            <p id="st-table-count" class="text-xs text-slate-400">0 stations</p>
+          </div>
+          <input id="st-search" type="search" placeholder="Search station or operator..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
+              <tr>
+                <th class="py-3 px-4 font-semibold"><button type="button" data-sort="station" class="st-sort-btn hover:text-white">Station</button></th>
+                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="departures" class="st-sort-btn hover:text-white">Departures</button></th>
+                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="arrivals" class="st-sort-btn hover:text-white">Arrivals</button></th>
+                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="total" class="st-sort-btn text-[#38bdf8]">Total Visits ↓</button></th>
+                <th class="py-3 px-4 font-semibold">Operators</th>
+              </tr>
+            </thead>
+            <tbody id="st-tbody" class="divide-y divide-[#334155]/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSdzKtM7BsIKzYCs9Y4UAEyCK6AiQXK4CuuWITkVQzUtdaTiO6oyA-a0TllvzKwNMnwtntM0vnNv13x/pub?output=csv";
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function formatMilesChains(totalMiles) {
+      const value = Number(totalMiles) || 0;
+      let mi = Math.floor(value);
+      let ch = Math.round((value - mi) * 80);
+      if (ch === 80) {
+        mi += 1;
+        ch = 0;
+      }
+      return `${mi.toLocaleString()} mi ${String(ch).padStart(2, '0')} ch`;
+    }
+
+    function cleanIntString(val) {
+      if (val === null || val === undefined) return '';
+      let s = String(val).trim();
+      if (!s) return '';
+      if (/^-?\d+\.0+$/.test(s)) {
+        s = s.replace(/\.0+$/, '');
+      }
+      return s;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function extractDate(ts) {
+      if (!ts) return '';
+      const s = String(ts).trim();
+      // Handles ISO "2026-12-27T10:15:00" or "2026-12-27 10:15:00" or "27/12/2026"
+      const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+      const ukMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (ukMatch) return `${ukMatch[3]}-${ukMatch[2]}-${ukMatch[1]}`;
+      const d = new Date(s);
+      if (!Number.isNaN(d.getTime())) {
+        return d.toISOString().slice(0, 10);
+      }
+      return s.slice(0, 10);
+    }
+
+    function calcDelayMinutes(actualStr, planStr) {
+      if (!actualStr || !planStr) return null;
+      const act = new Date(String(actualStr).replace(' ', 'T'));
+      const plan = new Date(String(planStr).replace(' ', 'T'));
+      if (Number.isNaN(act.getTime()) || Number.isNaN(plan.getTime())) return null;
+      return Math.round((act.getTime() - plan.getTime()) / 60000);
+    }
+
+    // =========================================================================
+    // APP STATE & INIT
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.borderColor = '#334155';
+      Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+
+      const state = {
+        data: {
+          summary: { unique_journeys: 0, total_miles: 0, unique_stations: 0, unique_units: 0 },
+          operators: [],
+          monthly: [],
+          classes: [],
+          units: [],
+          stations: [],
+          recent_journeys: []
+        },
+        activePage: 'overview',
+        monthlyMetric: 'journeys',
+        charts: {},
+        rsSort: { key: 'sightings', dir: 'desc' },
+        stSort: { key: 'total', dir: 'desc' }
+      };
+
+      function destroyChart(key) {
+        if (state.charts[key]) {
+          state.charts[key].destroy();
+          delete state.charts[key];
+        }
+      }
+
+      function setStatus(mode, text) {
+        const dot = document.getElementById('live-status-dot');
+        const label = document.getElementById('live-status-text');
+        label.textContent = text;
+        if (mode === 'loading') {
+          dot.className = 'w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse';
+        } else if (mode === 'live') {
+          dot.className = 'w-2 h-2 rounded-full bg-[#22c55e]';
+        } else if (mode === 'local') {
+          dot.className = 'w-2 h-2 rounded-full bg-[#38bdf8]';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        }
+      }
+
+      function showBanner(msg, type = 'info') {
+        const el = document.getElementById('status-banner');
+        const styles = {
+          success: 'bg-emerald-950/60 border-[#22c55e]/50 text-emerald-200',
+          error: 'bg-rose-950/60 border-rose-500/50 text-rose-200',
+          info: 'bg-sky-950/60 border-[#38bdf8]/50 text-sky-200'
+        }[type] || 'bg-[#1e293b] border-[#334155] text-[#f8fafc]';
+        el.className = `rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3 ${styles}`;
+        el.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" id="dismiss-banner-btn" class="text-xs underline opacity-80 hover:opacity-100 shrink-0">Dismiss</button>`;
+        el.classList.remove('hidden');
+        document.getElementById('dismiss-banner-btn').addEventListener('click', () => el.classList.add('hidden'));
+      }
+
+      function hideBanner() {
+        document.getElementById('status-banner').classList.add('hidden');
+      }
+
+      // =====================================================================
+      // PROCESS CSV ROWS (Deduplicate journeys by uuid; all rows for RS)
+      // =====================================================================
+      function processCSVRows(rows) {
+        const journeysMap = new Map();
+        const opsMap = new Map();
+        const monthlyMap = new Map();
+        const stationsMap = new Map();
+        const classesMap = new Map();
+        const unitsMap = new Map();
+
+        let totalMiles = 0;
+
+        for (const row of rows) {
+          const uuid = String(row.uuid || '').trim();
+          const origin = String(row.origin_name || 'Unknown').trim();
+          const dest = String(row.destination_name || 'Unknown').trim();
+          const op = String(row.operator_name || 'Unknown').trim();
+          const identity = String(row.identity || '—').trim();
+          const miles = parseFloat(row.distance_miles) || 0;
+
+          const depStr = row.time_departure_act || row.time_departure_plan || '';
+          const date = extractDate(depStr);
+          const arrDelay = calcDelayMinutes(row.time_arrival_act, row.time_arrival_plan);
+
+          // 1. Deduplicated Journey Aggregation
+          const jKey = uuid || `${date}|${origin}|${dest}|${identity}`;
+          if (!journeysMap.has(jKey)) {
+            journeysMap.set(jKey, {
+              date,
+              origin_name: origin,
+              destination_name: dest,
+              operator_name: op,
+              identity,
+              distance_miles: miles,
+              arr_delay_min: arrDelay
+            });
+
+            totalMiles += miles;
+            opsMap.set(op, (opsMap.get(op) || 0) + 1);
+
+            const month = date.slice(0, 7);
+            if (/^\d{4}-\d{2}$/.test(month)) {
+              if (!monthlyMap.has(month)) monthlyMap.set(month, { month, journeys: 0, miles: 0 });
+              const m = monthlyMap.get(month);
+              m.journeys += 1;
+              m.miles += miles;
+            }
+
+            if (origin) {
+              if (!stationsMap.has(origin)) stationsMap.set(origin, { station: origin, departures: 0, arrivals: 0, total: 0, ops: new Set() });
+              const sO = stationsMap.get(origin);
+              sO.departures += 1;
+              sO.total += 1;
+              sO.ops.add(op);
+            }
+            if (dest) {
+              if (!stationsMap.has(dest)) stationsMap.set(dest, { station: dest, departures: 0, arrivals: 0, total: 0, ops: new Set() });
+              const sD = stationsMap.get(dest);
+              sD.arrivals += 1;
+              sD.total += 1;
+              sD.ops.add(op);
+            }
+          }
+
+          // 2. Rolling Stock Aggregation (ALL rows with non-empty vehicle_identifier)
+          const unitId = cleanIntString(row.vehicle_identifier);
+          if (unitId) {
+            const cls = cleanIntString(row.vehicle_search_class) || (unitId.length >= 3 ? unitId.slice(0, 3) : 'Other');
+
+            if (!unitsMap.has(unitId)) {
+              unitsMap.set(unitId, { unit_num: unitId, class_num: cls, sightings: 0, miles: 0, ops: new Set(), last_seen: date });
+            }
+            const u = unitsMap.get(unitId);
+            u.sightings += 1;
+            u.miles += miles;
+            u.ops.add(op);
+            if (date && date > u.last_seen) u.last_seen = date;
+
+            if (!classesMap.has(cls)) {
+              classesMap.set(cls, { class_num: cls, sightings: 0, units: new Set(), miles: 0, ops: new Set() });
+            }
+            const c = classesMap.get(cls);
+            c.sightings += 1;
+            c.units.add(unitId);
+            c.miles += miles;
+            c.ops.add(op);
+          }
+        }
+
+        const journeys = Array.from(journeysMap.values()).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+        return {
+          summary: {
+            unique_journeys: journeys.length,
+            total_miles: totalMiles,
+            unique_stations: stationsMap.size,
+            unique_units: unitsMap.size
+          },
+          operators: Array.from(opsMap.entries())
+            .map(([name, journeysCount]) => ({ name, journeys: journeysCount }))
+            .sort((a, b) => b.journeys - a.journeys),
+          monthly: Array.from(monthlyMap.values()).sort((a, b) => a.month.localeCompare(b.month)),
+          classes: Array.from(classesMap.values())
+            .map(c => ({
+              class_num: c.class_num,
+              sightings: c.sightings,
+              unique_units: c.units.size,
+              miles: c.miles,
+              operators: Array.from(c.ops).sort().join(', ')
+            }))
+            .sort((a, b) => b.sightings - a.sightings),
+          units: Array.from(unitsMap.values())
+            .map(u => ({
+              unit_num: u.unit_num,
+              class_num: u.class_num,
+              sightings: u.sightings,
+              miles: u.miles,
+              operators: Array.from(u.ops).sort().join(', '),
+              last_seen: u.last_seen || '—'
+            }))
+            .sort((a, b) => b.sightings - a.sightings),
+          stations: Array.from(stationsMap.values())
+            .map(s => ({
+              station: s.station,
+              departures: s.departures,
+              arrivals: s.arrivals,
+              total: s.total,
+              operators: Array.from(s.ops).sort().join(', ')
+            }))
+            .sort((a, b) => b.total - a.total),
+          recent_journeys: journeys.slice(0, 20)
+        };
+      }
+
+      // =====================================================================
+      // FETCH LIVE GOOGLE SHEET CSV
+      // =====================================================================
+      function fetchLiveSheet(isManual = false) {
+        const icon = document.getElementById('refresh-icon');
+        icon.classList.add('animate-spin');
+        setStatus('loading', 'Loading live sheet...');
+
+        const url = `${SHEET_CSV_URL}&_t=${Date.now()}`;
+        Papa.parse(url, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            icon.classList.remove('animate-spin');
+            if (!results || !results.data || !results.data.length) {
+              setStatus('offline', 'Offline / Fallback');
+              showBanner('The live Google Sheet returned no rows.', 'error');
+              return;
+            }
+            state.data = processCSVRows(results.data);
+            setStatus('live', `Live · ${state.data.summary.unique_journeys.toLocaleString()} journeys`);
+            if (isManual) {
+              showBanner(`Refreshed live sheet: ${state.data.summary.unique_journeys.toLocaleString()} unique journeys loaded.`, 'success');
+            } else {
+              hideBanner();
+            }
+            renderActivePage();
+          },
+          error: (err) => {
+            icon.classList.remove('animate-spin');
+            setStatus('offline', 'Offline / Fallback');
+            showBanner(`Could not fetch live Google Sheet (${err?.message || 'network or CORS error'}). You can use "Upload CSV" as a fallback.`, 'error');
+          }
+        });
+      }
+
+      // =====================================================================
+      // PAGE 1: OVERVIEW
+      // =====================================================================
+      function renderOverview() {
+        const d = state.data;
+        const s = d.summary;
+
+        document.getElementById('kpi-journeys').textContent = s.unique_journeys.toLocaleString();
+        document.getElementById('kpi-distance').textContent = formatMilesChains(s.total_miles);
+        document.getElementById('kpi-stations').textContent = s.unique_stations.toLocaleString();
+        document.getElementById('kpi-units').textContent = s.unique_units.toLocaleString();
+
+        renderMonthlyChart();
+
+        const topOps = d.operators.slice(0, 12);
+        destroyChart('operators');
+        state.charts.operators = new Chart(document.getElementById('chart-operators'), {
+          type: 'bar',
+          data: {
+            labels: topOps.map(o => o.name),
+            datasets: [{
+              label: 'Journeys',
+              data: topOps.map(o => o.journeys),
+              backgroundColor: '#38bdf8',
+              hoverBackgroundColor: '#7dd3fc',
+              borderRadius: 5
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true, grid: { color: '#334155' } },
+              y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+          }
+        });
+
+        renderJourneysTable();
+      }
+
+      function renderMonthlyChart() {
+        const isMiles = state.monthlyMetric === 'miles';
+        document.getElementById('monthly-chart-sub').textContent = isMiles ? 'Total miles travelled per month' : 'Unique journeys per month';
+
+        document.getElementById('toggle-monthly-journeys').className = !isMiles
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-[#38bdf8] text-[#0f172a]'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+        document.getElementById('toggle-monthly-miles').className = isMiles
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-[#22c55e] text-[#0f172a]'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+
+        destroyChart('monthly');
+        state.charts.monthly = new Chart(document.getElementById('chart-monthly'), {
+          type: 'bar',
+          data: {
+            labels: state.data.monthly.map(m => m.month),
+            datasets: [{
+              label: isMiles ? 'Miles' : 'Journeys',
+              data: state.data.monthly.map(m => (isMiles ? +m.miles.toFixed(1) : m.journeys)),
+              backgroundColor: isMiles ? 'rgba(34, 197, 94, 0.85)' : 'rgba(56, 189, 248, 0.85)',
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxRotation: 45, font: { size: 10 } } },
+              y: { beginAtZero: true, grid: { color: '#334155' } }
+            }
+          }
+        });
+      }
+
+      function renderJourneysTable() {
+        const q = document.getElementById('journey-search').value.trim().toLowerCase();
+        const rows = state.data.recent_journeys.filter(j => {
+          if (!q) return true;
+          return (
+            (j.date || '').toLowerCase().includes(q) ||
+            (j.origin_name || '').toLowerCase().includes(q) ||
+            (j.destination_name || '').toLowerCase().includes(q) ||
+            (j.operator_name || '').toLowerCase().includes(q) ||
+            (j.identity || '').toLowerCase().includes(q)
+          );
+        });
+
+        document.getElementById('ov-table-count').textContent = `Showing ${rows.length} of ${state.data.recent_journeys.length} latest deduplicated trips`;
+        const tbody = document.getElementById('journeys-tbody');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No journeys to display.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(j => {
+          let badge = '<span class="text-slate-500 text-xs">—</span>';
+          if (j.arr_delay_min !== null && j.arr_delay_min !== undefined) {
+            const d = j.arr_delay_min;
+            badge = d <= 0
+              ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30">${d === 0 ? 'On time' : `${d} min`}</span>`
+              : d <= 5
+                ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30">+${d} min</span>`
+                : `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">+${d} min</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-[#334155]/30 transition">
+              <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-300">${escapeHtml(j.date || '—')}</td>
+              <td class="py-3 px-4 font-medium text-[#f8fafc]">${escapeHtml(j.origin_name)} <span class="text-slate-500 mx-1">→</span> ${escapeHtml(j.destination_name)}</td>
+              <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(j.operator_name)}</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#38bdf8] font-mono text-xs">${escapeHtml(j.identity || '—')}</span></td>
+              <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-200">${formatMilesChains(j.distance_miles)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">${badge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // =====================================================================
+      // PAGE 2: ROLLING STOCK
+      // =====================================================================
+      function renderRollingStock() {
+        const d = state.data;
+        const top15 = d.classes.slice(0, 15);
+
+        destroyChart('classes');
+        state.charts.classes = new Chart(document.getElementById('chart-classes'), {
+          type: 'bar',
+          data: {
+            labels: top15.map(c => `Class ${c.class_num}`),
+            datasets: [{
+              label: 'Sightings',
+              data: top15.map(c => c.sightings),
+              backgroundColor: '#38bdf8',
+              hoverBackgroundColor: '#7dd3fc',
+              borderRadius: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxRotation: 45, font: { size: 11 } } },
+              y: { beginAtZero: true, grid: { color: '#334155' } }
+            }
+          }
+        });
+
+        const select = document.getElementById('rs-class-filter');
+        const prev = select.value;
+        const classNums = d.classes.map(c => c.class_num).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        select.innerHTML = '<option value="">All Classes</option>' + classNums.map(c => `<option value="${escapeHtml(c)}">Class ${escapeHtml(c)}</option>`).join('');
+        if (classNums.includes(prev)) select.value = prev;
+
+        renderRollingStockTables();
+      }
+
+      function renderRollingStockTables() {
+        const clsFilter = document.getElementById('rs-class-filter').value;
+        const q = document.getElementById('rs-unit-search').value.trim().toLowerCase();
+
+        // Classes table
+        const filteredClasses = state.data.classes.filter(c => {
+          if (clsFilter && c.class_num !== clsFilter) return false;
+          if (!q) return true;
+          return c.class_num.toLowerCase().includes(q) || c.operators.toLowerCase().includes(q);
+        });
+        document.getElementById('rs-classes-count').textContent = `${filteredClasses.length} classes`;
+        const cBody = document.getElementById('rs-classes-tbody');
+        cBody.innerHTML = filteredClasses.length
+          ? filteredClasses.map(c => `
+            <tr class="hover:bg-[#334155]/30 transition">
+              <td class="py-3 px-4 font-bold text-[#f8fafc]">Class ${escapeHtml(c.class_num)}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-[#38bdf8] font-semibold">${c.sightings.toLocaleString()}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-[#22c55e] font-semibold">${c.unique_units.toLocaleString()}</td>
+              <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-200">${formatMilesChains(c.miles)}</td>
+              <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(c.operators)}</td>
+            </tr>
+          `).join('')
+          : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No matching classes.</td></tr>';
+
+        // Individual units table
+        const { key, dir } = state.rsSort;
+        const mult = dir === 'asc' ? 1 : -1;
+        const filteredUnits = state.data.units.filter(u => {
+          if (clsFilter && u.class_num !== clsFilter) return false;
+          if (!q) return true;
+          return u.unit_num.toLowerCase().includes(q) || u.class_num.toLowerCase().includes(q) || u.operators.toLowerCase().includes(q);
+        }).sort((a, b) => {
+          if (typeof a[key] === 'number') return (a[key] - b[key]) * mult;
+          return String(a[key]).localeCompare(String(b[key]), undefined, { numeric: true }) * mult;
+        });
+
+        document.getElementById('rs-units-count').textContent = `Showing ${filteredUnits.length} of ${state.data.units.length} units`;
+        const uBody = document.getElementById('rs-units-tbody');
+        uBody.innerHTML = filteredUnits.length
+          ? filteredUnits.map(u => `
+            <tr class="hover:bg-[#334155]/30 transition">
+              <td class="py-3 px-4 font-mono font-bold text-[#f8fafc]">${escapeHtml(u.unit_num)}</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-slate-200 text-xs font-semibold">Class ${escapeHtml(u.class_num)}</span></td>
+              <td class="py-3 px-4 text-right tabular-nums text-[#38bdf8] font-semibold">${u.sightings}</td>
+              <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-200">${formatMilesChains(u.miles)}</td>
+              <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(u.operators)}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-xs text-slate-400 whitespace-nowrap">${escapeHtml(u.last_seen)}</td>
+            </tr>
+          `).join('')
+          : '<tr><td colspan="6" class="py-8 text-center text-slate-400">No matching rolling stock units.</td></tr>';
+      }
+
+      // =====================================================================
+      // PAGE 3: VISITED STATIONS
+      // =====================================================================
+      function renderStations() {
+        const top15 = state.data.stations.slice(0, 15);
+        destroyChart('stations');
+        state.charts.stations = new Chart(document.getElementById('chart-stations'), {
+          type: 'bar',
+          data: {
+            labels: top15.map(s => s.station),
+            datasets: [
+              { label: 'Departures', data: top15.map(s => s.departures), backgroundColor: '#38bdf8', borderRadius: 3 },
+              { label: 'Arrivals', data: top15.map(s => s.arrivals), backgroundColor: '#22c55e', borderRadius: 3 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' } },
+            scales: {
+              x: { stacked: true, beginAtZero: true, grid: { color: '#334155' } },
+              y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+          }
+        });
+
+        renderStationsTable();
+      }
+
+      function renderStationsTable() {
+        const q = document.getElementById('st-search').value.trim().toLowerCase();
+        const { key, dir } = state.stSort;
+        const mult = dir === 'asc' ? 1 : -1;
+
+        const filtered = state.data.stations.filter(s => {
+          if (!q) return true;
+          return s.station.toLowerCase().includes(q) || s.operators.toLowerCase().includes(q);
+        }).sort((a, b) => {
+          if (typeof a[key] === 'number') return (a[key] - b[key]) * mult;
+          return String(a[key]).localeCompare(String(b[key])) * mult;
+        });
+
+        document.getElementById('st-table-count').textContent = `Showing ${filtered.length} of ${state.data.stations.length} stations`;
+        const tbody = document.getElementById('st-tbody');
+        tbody.innerHTML = filtered.length
+          ? filtered.map(s => `
+            <tr class="hover:bg-[#334155]/30 transition">
+              <td class="py-3 px-4 font-semibold text-[#f8fafc]">${escapeHtml(s.station)}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-[#38bdf8]">${s.departures}</td>
+              <td class="py-3 px-4 text-right tabular-nums text-[#22c55e]">${s.arrivals}</td>
+              <td class="py-3 px-4 text-right tabular-nums font-bold text-[#f8fafc]">${s.total}</td>
+              <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(s.operators)}</td>
+            </tr>
+          `).join('')
+          : '<tr><td colspan="5" class="py-8 text-center text-slate-400">No matching stations.</td></tr>';
+      }
+
+      // =====================================================================
+      // NAVIGATION & EVENTS
+      // =====================================================================
+      function renderActivePage() {
+        if (state.activePage === 'overview') renderOverview();
+        else if (state.activePage === 'rolling-stock') renderRollingStock();
+        else if (state.activePage === 'stations') renderStations();
+      }
+
+      function switchPage(page) {
+        state.activePage = page;
+        document.querySelectorAll('.page-section').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== `page-${page}`);
+        });
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.page === page;
+          btn.className = active
+            ? 'nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-[#38bdf8] text-[#0f172a] shadow-sm'
+            : 'nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-[#334155]/60';
+        });
+        renderActivePage();
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
+      document.getElementById('refresh-data-btn').addEventListener('click', () => fetchLiveSheet(true));
+
+      document.getElementById('toggle-monthly-journeys').addEventListener('click', () => {
+        state.monthlyMetric = 'journeys';
+        renderMonthlyChart();
+      });
+      document.getElementById('toggle-monthly-miles').addEventListener('click', () => {
+        state.monthlyMetric = 'miles';
+        renderMonthlyChart();
+      });
+
+      document.getElementById('journey-search').addEventListener('input', renderJourneysTable);
+      document.getElementById('rs-class-filter').addEventListener('change', renderRollingStockTables);
+      document.getElementById('rs-unit-search').addEventListener('input', renderRollingStockTables);
+      document.getElementById('st-search').addEventListener('input', renderStationsTable);
+
+      document.querySelectorAll('.rs-sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.sort;
+          state.rsSort.dir = (state.rsSort.key === key && state.rsSort.dir === 'desc') ? 'asc' : 'desc';
+          state.rsSort.key = key;
+          document.querySelectorAll('.rs-sort-btn').forEach(b => {
+            b.className = 'rs-sort-btn hover:text-white';
+            b.textContent = b.textContent.replace(/ [↑↓]$/, '');
+          });
+          btn.className = 'rs-sort-btn text-[#38bdf8]';
+          btn.textContent = `${btn.textContent} ${state.rsSort.dir === 'desc' ? '↓' : '↑'}`;
+          renderRollingStockTables();
+        });
+      });
+
+      document.querySelectorAll('.st-sort-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.sort;
+          state.stSort.dir = (state.stSort.key === key && state.stSort.dir === 'desc') ? 'asc' : 'desc';
+          state.stSort.key = key;
+          document.querySelectorAll('.st-sort-btn').forEach(b => {
+            b.className = 'st-sort-btn hover:text-white';
+            b.textContent = b.textContent.replace(/ [↑↓]$/, '');
+          });
+          btn.className = 'st-sort-btn text-[#38bdf8]';
+          btn.textContent = `${btn.textContent} ${state.stSort.dir === 'desc' ? '↓' : '↑'}`;
+          renderStationsTable();
+        });
+      });
+
+      document.getElementById('csv-upload-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            if (!results?.data?.length) {
+              showBanner('The selected CSV file is empty.', 'error');
+              return;
+            }
+            state.data = processCSVRows(results.data);
+            setStatus('local', `Local CSV · ${state.data.summary.unique_journeys.toLocaleString()} journeys`);
+            showBanner(`Loaded local CSV "${file.name}": ${state.data.summary.unique_journeys.toLocaleString()} unique journeys.`, 'success');
+            renderActivePage();
+          },
+          error: (err) => showBanner(`CSV parse error: ${err?.message || 'unknown error'}`, 'error')
+        });
+        e.target.value = '';
+      });
+
+      // Boot: fetch live Google Sheet immediately
+      fetchLiveSheet(false);
+    });
+  </script>
+</body>
+</html>
