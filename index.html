@@ -68,10 +68,13 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs (3 Pages) -->
+      <!-- Navigation Tabs (4 Pages) -->
       <nav class="flex items-center gap-1 bg-[#1e293b] p-1 rounded-xl border border-[#334155] order-3 w-full sm:w-auto sm:order-2 justify-center" aria-label="Dashboard Pages">
         <button type="button" data-page="overview" class="nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-[#38bdf8] text-[#0f172a] shadow-sm">
           Overview
+        </button>
+        <button type="button" data-page="journeys" class="nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-[#334155]/60">
+          All Journeys
         </button>
         <button type="button" data-page="rolling-stock" class="nav-tab flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-[#334155]/60">
           Rolling Stock
@@ -152,7 +155,7 @@
           </div>
         </div>
 
-        <!-- Journeys by Operator Line Chart -->
+        <!-- Journeys by Operator Horizontal Bar Chart -->
         <div class="lg:col-span-5 bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
           <div class="mb-4">
             <h3 class="text-base font-bold text-[#f8fafc]">Journeys by Operator</h3>
@@ -164,14 +167,14 @@
         </div>
       </div>
 
-      <!-- Recent Journeys Table (Latest 20) -->
+      <!-- Recent Journeys Table (Latest 10) -->
       <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
         <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-base font-bold text-[#f8fafc]">Recent Journeys</h3>
-            <p id="ov-table-count" class="text-xs text-slate-400">Latest 20 deduplicated trips</p>
+            <p id="ov-table-count" class="text-xs text-slate-400">Latest 10 deduplicated trips</p>
           </div>
-          <input id="journey-search" type="search" placeholder="Filter recent journeys..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
+          <input id="journey-search" type="search" placeholder="Filter latest 10 journeys..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
@@ -192,7 +195,49 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- PAGE 2: ROLLING STOCK                                               -->
+    <!-- PAGE 2: ALL JOURNEYS                                               -->
+    <!-- =================================================================== -->
+    <section id="page-journeys" class="page-section hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#f8fafc]">All Journeys</h2>
+        <p class="text-sm text-slate-400 mt-1">Search every deduplicated journey in the log.</p>
+      </div>
+
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-[#f8fafc]">Journey Log</h3>
+            <p id="all-journeys-count" class="text-xs text-slate-400">0 journeys</p>
+          </div>
+          <input id="all-journeys-search" type="search" placeholder="Search journeys..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Date</th>
+                <th class="py-3 px-4 font-semibold">Origin → Destination</th>
+                <th class="py-3 px-4 font-semibold">Operator</th>
+                <th class="py-3 px-4 font-semibold">Headcode / Identity</th>
+                <th class="py-3 px-4 font-semibold text-right">Distance</th>
+                <th class="py-3 px-4 font-semibold text-right">Arrival Delay</th>
+              </tr>
+            </thead>
+            <tbody id="all-journeys-tbody" class="divide-y divide-[#334155]/70"></tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 border-t border-[#334155] flex items-center justify-between gap-3">
+          <span id="all-journeys-page" class="text-xs text-slate-400">Page 1 of 1</span>
+          <div class="flex gap-2">
+            <button type="button" id="all-journeys-prev" class="px-3 py-1.5 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-semibold text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed" disabled>Previous</button>
+            <button type="button" id="all-journeys-next" class="px-3 py-1.5 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-semibold text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed" disabled>Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PAGE 3: ROLLING STOCK                                              -->
     <!-- =================================================================== -->
     <section id="page-rolling-stock" class="page-section hidden space-y-6">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -266,7 +311,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- PAGE 3: VISITED STATIONS                                            -->
+    <!-- PAGE 4: VISITED STATIONS                                           -->
     <!-- =================================================================== -->
     <section id="page-stations" class="page-section hidden space-y-6">
       <div>
@@ -386,9 +431,11 @@
           classes: [],
           units: [],
           stations: [],
+          journeys: [],
           recent_journeys: []
         },
         activePage: 'overview',
+        journeyPage: 0,
         charts: {},
         rsSort: { key: 'sightings', dir: 'desc' },
         stSort: { key: 'total', dir: 'desc' }
@@ -575,7 +622,8 @@
               operators: Array.from(s.ops).sort().join(', ')
             }))
             .sort((a, b) => b.total - a.total),
-          recent_journeys: journeys.slice(0, 20)
+          journeys,
+          recent_journeys: journeys.slice(0, 10)
         };
       }
 
@@ -733,16 +781,7 @@
 
       function renderJourneysTable() {
         const q = document.getElementById('journey-search').value.trim().toLowerCase();
-        const rows = state.data.recent_journeys.filter(j => {
-          if (!q) return true;
-          return (
-            (j.date || '').toLowerCase().includes(q) ||
-            (j.origin_name || '').toLowerCase().includes(q) ||
-            (j.destination_name || '').toLowerCase().includes(q) ||
-            (j.operator_name || '').toLowerCase().includes(q) ||
-            (j.identity || '').toLowerCase().includes(q)
-          );
-        });
+        const rows = state.data.recent_journeys.filter(j => matchesJourney(j, q));
 
         document.getElementById('ov-table-count').textContent = `Showing ${rows.length} of ${state.data.recent_journeys.length} latest deduplicated trips`;
         const tbody = document.getElementById('journeys-tbody');
@@ -751,28 +790,64 @@
           return;
         }
 
-        tbody.innerHTML = rows.map(j => {
-          let badge = '<span class="text-slate-500 text-xs">—</span>';
-          if (j.arr_delay_min !== null && j.arr_delay_min !== undefined) {
-            const d = j.arr_delay_min;
-            badge = d <= 0
-              ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30">${d === 0 ? 'On time' : `${d} min`}</span>`
-              : d <= 5
-                ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30">+${d} min</span>`
-                : `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">+${d} min</span>`;
-          }
+        tbody.innerHTML = rows.map(journeyRowMarkup).join('');
+      }
 
-          return `
-            <tr class="hover:bg-[#334155]/30 transition">
-              <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-300">${escapeHtml(j.date || '—')}</td>
-              <td class="py-3 px-4 font-medium text-[#f8fafc]">${escapeHtml(j.origin_name)} <span class="text-slate-500 mx-1">→</span> ${escapeHtml(j.destination_name)}</td>
-              <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(j.operator_name)}</td>
-              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#38bdf8] font-mono text-xs">${escapeHtml(j.identity || '—')}</span></td>
-              <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-200">${formatMilesChains(j.distance_miles)}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${badge}</td>
-            </tr>
-          `;
-        }).join('');
+      function matchesJourney(journey, query) {
+        if (!query) return true;
+        return [
+          journey.date,
+          journey.origin_name,
+          journey.destination_name,
+          journey.operator_name,
+          journey.identity
+        ].some(value => String(value || '').toLowerCase().includes(query));
+      }
+
+      function journeyRowMarkup(journey) {
+        let badge = '<span class="text-slate-500 text-xs">—</span>';
+        if (journey.arr_delay_min !== null && journey.arr_delay_min !== undefined) {
+          const delay = journey.arr_delay_min;
+          badge = delay <= 0
+            ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30">${delay === 0 ? 'On time' : `${delay} min`}</span>`
+            : delay <= 5
+              ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30">+${delay} min</span>`
+              : `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">+${delay} min</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-[#334155]/30 transition">
+            <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-300">${escapeHtml(journey.date || '—')}</td>
+            <td class="py-3 px-4 font-medium text-[#f8fafc]">${escapeHtml(journey.origin_name)} <span class="text-slate-500 mx-1">→</span> ${escapeHtml(journey.destination_name)}</td>
+            <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(journey.operator_name)}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#38bdf8] font-mono text-xs">${escapeHtml(journey.identity || '—')}</span></td>
+            <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-200">${formatMilesChains(journey.distance_miles)}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">${badge}</td>
+          </tr>
+        `;
+      }
+
+      function renderAllJourneys() {
+        const query = document.getElementById('all-journeys-search').value.trim().toLowerCase();
+        const filtered = state.data.journeys.filter(journey => matchesJourney(journey, query));
+        const pageSize = 50;
+        const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+        state.journeyPage = Math.min(state.journeyPage, pageCount - 1);
+
+        const start = state.journeyPage * pageSize;
+        const pageRows = filtered.slice(start, start + pageSize);
+        const countText = filtered.length
+          ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length} journeys`
+          : 'No matching journeys';
+        document.getElementById('all-journeys-count').textContent = countText;
+        document.getElementById('all-journeys-page').textContent = `Page ${state.journeyPage + 1} of ${pageCount}`;
+        document.getElementById('all-journeys-prev').disabled = state.journeyPage === 0;
+        document.getElementById('all-journeys-next').disabled = state.journeyPage >= pageCount - 1;
+
+        const tbody = document.getElementById('all-journeys-tbody');
+        tbody.innerHTML = pageRows.length
+          ? pageRows.map(journeyRowMarkup).join('')
+          : '<tr><td colspan="6" class="py-8 text-center text-slate-400">No journeys match your search.</td></tr>';
       }
 
       // =====================================================================
@@ -930,6 +1005,7 @@
       // =====================================================================
       function renderActivePage() {
         if (state.activePage === 'overview') renderOverview();
+        else if (state.activePage === 'journeys') renderAllJourneys();
         else if (state.activePage === 'rolling-stock') renderRollingStock();
         else if (state.activePage === 'stations') renderStations();
       }
@@ -952,6 +1028,28 @@
       document.getElementById('refresh-data-btn').addEventListener('click', () => fetchLiveSheet(true));
 
       document.getElementById('journey-search').addEventListener('input', renderJourneysTable);
+      document.getElementById('all-journeys-search').addEventListener('input', () => {
+        state.journeyPage = 0;
+        renderAllJourneys();
+      });
+      document.getElementById('all-journeys-prev').addEventListener('click', () => {
+        if (state.journeyPage > 0) {
+          state.journeyPage -= 1;
+          renderAllJourneys();
+        }
+      });
+      document.getElementById('all-journeys-next').addEventListener('click', () => {
+        const pageCount = Math.ceil(
+          state.data.journeys.filter(journey => matchesJourney(
+            journey,
+            document.getElementById('all-journeys-search').value.trim().toLowerCase()
+          )).length / 50
+        );
+        if (state.journeyPage < pageCount - 1) {
+          state.journeyPage += 1;
+          renderAllJourneys();
+        }
+      });
       document.getElementById('rs-class-filter').addEventListener('change', renderRollingStockTables);
       document.getElementById('rs-unit-search').addEventListener('input', renderRollingStockTables);
       document.getElementById('st-search').addEventListener('input', renderStationsTable);
