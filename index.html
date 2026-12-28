@@ -361,6 +361,7 @@
             <label class="sr-only" for="st-map-search">Search stations by name or three-letter code</label>
             <input id="st-map-search" type="search" autocomplete="off" placeholder="Find a station by name or code…" class="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-[#38bdf8] text-[#0f172a] text-sm font-semibold hover:bg-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Find station</button>
+            <button id="st-map-reset-view" type="button" class="px-4 py-2 rounded-xl border border-[#475569] text-sm font-semibold text-slate-200 hover:bg-[#334155]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]">Show full map</button>
           </form>
           <div id="st-map-search-results" class="hidden max-h-56 overflow-y-auto rounded-xl border border-[#334155] bg-[#0f172a]" role="group" aria-label="Station search results"></div>
           <p id="st-map-search-status" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
@@ -385,7 +386,7 @@
       <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
         <div class="mb-4">
           <h3 class="text-base font-bold text-[#f8fafc]">Top 15 Most Visited Stations</h3>
-          <p class="text-xs text-slate-400">Departures vs arrivals</p>
+          <p class="text-xs text-slate-400">Total recorded visits</p>
         </div>
         <div class="h-96 relative">
           <canvas id="chart-stations"></canvas>
@@ -1130,8 +1131,7 @@
           data: {
             labels: top15.map(s => s.station),
             datasets: [
-              { label: 'Departures', data: top15.map(s => s.departures), backgroundColor: '#38bdf8', borderRadius: 3 },
-              { label: 'Arrivals', data: top15.map(s => s.arrivals), backgroundColor: '#22c55e', borderRadius: 3 }
+              { label: 'Total visits', data: top15.map(s => s.total), backgroundColor: '#22c55e', borderRadius: 3 }
             ]
           },
           options: {
@@ -1140,8 +1140,8 @@
             maintainAspectRatio: false,
             plugins: { legend: { position: 'top' } },
             scales: {
-              x: { stacked: true, beginAtZero: true, grid: { color: '#334155' } },
-              y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } }
+              x: { beginAtZero: true, grid: { color: '#334155' } },
+              y: { grid: { display: false }, ticks: { font: { size: 11 } } }
             }
           }
         });
@@ -1318,6 +1318,22 @@
         return matches;
       }
 
+      function resetStationMapView() {
+        state.highlightedStationCode = null;
+        document.getElementById('st-map-search').value = '';
+        const resultPanel = document.getElementById('st-map-search-results');
+        resultPanel.innerHTML = '';
+        resultPanel.classList.add('hidden');
+        document.getElementById('st-map-search-status').textContent = '';
+        updateStationMapVisibility();
+
+        const bounds = state.stationMarkerRecords.map(({ station }) => [station.lat, station.lon]);
+        if (state.stationMap && bounds.length) {
+          state.stationMap.fitBounds(bounds, { padding: [20, 20], maxZoom: 6 });
+          state.stationMap.invalidateSize();
+        }
+      }
+
       function focusStationOnMap(station) {
         const feedback = document.getElementById('st-map-search-status');
         const resultPanel = document.getElementById('st-map-search-results');
@@ -1383,15 +1399,11 @@
               fillColor: visits ? '#22c55e' : '#ef4444',
               fillOpacity: 0.95
             });
-            const visitDetails = visits
-              ? `<p class="mt-1 text-xs text-slate-300">Departures: ${visits.departures.toLocaleString()} · Arrivals: ${visits.arrivals.toLocaleString()}</p>`
-              : '<p class="mt-1 text-xs text-slate-300">No journeys recorded</p>';
             marker.bindPopup(`
               <div class="min-w-36">
                 <strong class="text-sm">${escapeHtml(station.name)}</strong>
                 <p class="mt-1 text-xs text-slate-400">${escapeHtml(station.code)}</p>
-                ${visitDetails}
-                <p class="mt-2 text-xs font-semibold ${visits ? 'text-emerald-400' : 'text-rose-400'}">${visits ? `${visits.total.toLocaleString()} journey visits` : 'Not yet visited'}</p>
+                <p class="mt-2 text-xs font-semibold ${visits ? 'text-emerald-400' : 'text-rose-400'}">${visits ? `${visits.total.toLocaleString()} total visits` : 'Not yet visited'}</p>
               </div>
             `);
             marker.addTo(state.stationMarkers);
@@ -1514,6 +1526,7 @@
           stationMapSearchResults.classList.remove('hidden');
         }
       });
+      document.getElementById('st-map-reset-view').addEventListener('click', resetStationMapView);
       stationMapSearch.addEventListener('input', () => {
         state.highlightedStationCode = null;
         updateStationMapVisibility();
