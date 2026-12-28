@@ -833,11 +833,17 @@
         let badge = '<span class="text-slate-500 text-xs">—</span>';
         if (journey.arr_delay_min !== null && journey.arr_delay_min !== undefined) {
           const delay = journey.arr_delay_min;
-          badge = delay <= 0
-            ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30">${delay === 0 ? 'On time' : `${delay} min`}</span>`
-            : delay <= 5
-              ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30">+${delay} min</span>`
-              : `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">+${delay} min</span>`;
+          if (delay < 0) {
+            badge = `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">${delay} min</span>`;
+          } else if (delay === 0) {
+            badge = '<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30">On time</span>';
+          } else if (delay < 5) {
+            badge = `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-500/15 text-yellow-300 border border-yellow-500/30">+${delay} min</span>`;
+          } else if (delay <= 15) {
+            badge = `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-500/15 text-orange-300 border border-orange-500/30">+${delay} min</span>`;
+          } else {
+            badge = `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">+${delay} min</span>`;
+          }
         }
         const rollingStock = includeRollingStock
           ? `<td class="py-3 px-4 min-w-56"><div class="flex flex-wrap gap-1.5">${journey.rolling_stock.length
