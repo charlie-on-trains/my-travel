@@ -174,7 +174,6 @@
             <h3 class="text-base font-bold text-[#f8fafc]">Recent Journeys</h3>
             <p id="ov-table-count" class="text-xs text-slate-400">Latest 10 deduplicated trips</p>
           </div>
-          <input id="journey-search" type="search" placeholder="Filter latest 10 journeys..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
@@ -806,10 +805,8 @@
       }
 
       function renderJourneysTable() {
-        const q = document.getElementById('journey-search').value.trim().toLowerCase();
-        const rows = state.data.recent_journeys.filter(j => matchesJourney(j, q));
-
-        document.getElementById('ov-table-count').textContent = `Showing ${rows.length} of ${state.data.recent_journeys.length} latest deduplicated trips`;
+        const rows = state.data.recent_journeys;
+        document.getElementById('ov-table-count').textContent = `Latest ${rows.length} of ${state.data.journeys.length} deduplicated trips`;
         const tbody = document.getElementById('journeys-tbody');
         if (!rows.length) {
           tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No journeys to display.</td></tr>';
@@ -1064,7 +1061,6 @@
       document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
       document.getElementById('refresh-data-btn').addEventListener('click', () => fetchLiveSheet(true));
 
-      document.getElementById('journey-search').addEventListener('input', renderJourneysTable);
       document.getElementById('all-journeys-search').addEventListener('input', () => {
         state.journeyPage = 0;
         renderAllJourneys();
