@@ -335,7 +335,6 @@
         <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-base font-bold text-[#f8fafc]">National Rail station map</h3>
-            <p id="st-map-status" class="text-xs text-slate-400 mt-1" role="status">Loading station map…</p>
           </div>
           <div class="flex items-center gap-4 text-xs text-slate-300" aria-label="Map legend">
             <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#22c55e] border border-[#0f172a]"></span>Visited</span>
@@ -343,9 +342,6 @@
           </div>
         </div>
         <div id="stations-map" class="w-full" aria-label="Interactive map of visited and unvisited National Rail stations"></div>
-        <p class="px-5 py-3 text-[11px] leading-relaxed text-slate-500">
-          Station names, codes, and coordinates come from the owner-maintained <code>data/national-rail-stations.csv</code> reference. Entries without coordinates count toward progress but are not shown on the map. Map tiles © <a class="underline hover:text-slate-300" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.
-        </p>
       </div>
 
       <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
@@ -354,7 +350,6 @@
         <div class="mt-3 h-2 rounded-full bg-[#0f172a] overflow-hidden" role="progressbar" aria-label="National Rail stations visited" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="st-national-bar" class="h-full rounded-full bg-[#22c55e] transition-all duration-500" style="width: 0%"></div>
         </div>
-        <p class="text-xs text-slate-400 mt-3">Visited stations matched by name against the owner-maintained station list.</p>
       </div>
 
       <details id="st-unmatched-panel" class="hidden bg-[#1e293b] border border-[#334155] rounded-2xl">
@@ -404,6 +399,12 @@
             <tbody id="st-tbody" class="divide-y divide-[#334155]/70"></tbody>
           </table>
         </div>
+      </div>
+
+      <div class="space-y-2 text-xs leading-relaxed text-slate-500">
+        <p id="st-map-status" role="status">Loading station map…</p>
+        <p>Station names, codes, and coordinates come from the owner-maintained <code>data/national-rail-stations.csv</code> reference. Entries without coordinates count toward progress but are not shown on the map. Map tiles © <a class="underline hover:text-slate-300" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors.</p>
+        <p>Visited stations are matched by name against the owner-maintained station list.</p>
       </div>
     </section>
   </main>
