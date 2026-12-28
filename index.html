@@ -844,7 +844,7 @@
         }
         const rollingStock = includeRollingStock
           ? `<td class="py-3 px-4 min-w-56"><div class="flex flex-wrap gap-1.5">${journey.rolling_stock.length
-            ? journey.rolling_stock.map(unit => `<span class="inline-flex px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-xs text-slate-200 whitespace-nowrap">Class ${escapeHtml(unit.class_num)} · ${escapeHtml(unit.unit_num)}</span>`).join('')
+            ? journey.rolling_stock.map(unit => `<span class="inline-flex px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-xs text-slate-200 whitespace-nowrap">${escapeHtml(unit.unit_num)}</span>`).join('')
             : '<span class="text-slate-500">—</span>'}</div></td>`
           : '';
 
