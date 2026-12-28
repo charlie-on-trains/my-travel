@@ -392,31 +392,6 @@
         </div>
       </div>
 
-      <!-- Sortable Stations Table -->
-      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
-        <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="text-base font-bold text-[#f8fafc]">Stations</h3>
-            <p id="st-table-count" class="text-xs text-slate-400">0 stations</p>
-          </div>
-          <input id="st-search" type="search" placeholder="Search station or operator..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
-              <tr>
-                <th class="py-3 px-4 font-semibold"><button type="button" data-sort="station" class="st-sort-btn hover:text-white">Station</button></th>
-                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="departures" class="st-sort-btn hover:text-white">Departures</button></th>
-                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="arrivals" class="st-sort-btn hover:text-white">Arrivals</button></th>
-                <th class="py-3 px-4 font-semibold text-right"><button type="button" data-sort="total" class="st-sort-btn text-[#38bdf8]">Total Visits ↓</button></th>
-                <th class="py-3 px-4 font-semibold">Operators</th>
-              </tr>
-            </thead>
-            <tbody id="st-tbody" class="divide-y divide-[#334155]/70"></tbody>
-          </table>
-        </div>
-      </div>
-
       <div class="space-y-2 text-xs leading-relaxed text-slate-500">
         <p id="st-map-status" role="status">Loading station map…</p>
         <p>Station names, codes, and coordinates come from the owner-maintained <code>data/national-rail-stations.csv</code> reference. Entries without coordinates count toward progress but are not shown on the map. Map tiles © <a class="underline hover:text-slate-300" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors.</p>
@@ -563,8 +538,7 @@
         stationMarkerRecords: [],
         stationMapVisibility: { visited: true, unvisited: true },
         highlightedStationCode: null,
-        rsSort: { key: 'sightings', dir: 'desc' },
-        stSort: { key: 'total', dir: 'desc' }
+        rsSort: { key: 'sightings', dir: 'desc' }
       };
 
       function destroyChart(key) {
@@ -1172,7 +1146,6 @@
           }
         });
 
-        renderStationsTable();
         renderStationMap();
       }
 
@@ -1463,34 +1436,6 @@
         });
       }
 
-      function renderStationsTable() {
-        const q = document.getElementById('st-search').value.trim().toLowerCase();
-        const { key, dir } = state.stSort;
-        const mult = dir === 'asc' ? 1 : -1;
-
-        const filtered = state.data.stations.filter(s => {
-          if (!q) return true;
-          return s.station.toLowerCase().includes(q) || s.operators.toLowerCase().includes(q);
-        }).sort((a, b) => {
-          if (typeof a[key] === 'number') return (a[key] - b[key]) * mult;
-          return String(a[key]).localeCompare(String(b[key])) * mult;
-        });
-
-        document.getElementById('st-table-count').textContent = `Showing ${filtered.length} of ${state.data.stations.length} stations`;
-        const tbody = document.getElementById('st-tbody');
-        tbody.innerHTML = filtered.length
-          ? filtered.map(s => `
-            <tr class="hover:bg-[#334155]/30 transition">
-              <td class="py-3 px-4 font-semibold text-[#f8fafc]">${escapeHtml(s.station)}</td>
-              <td class="py-3 px-4 text-right tabular-nums text-[#38bdf8]">${s.departures}</td>
-              <td class="py-3 px-4 text-right tabular-nums text-[#22c55e]">${s.arrivals}</td>
-              <td class="py-3 px-4 text-right tabular-nums font-bold text-[#f8fafc]">${s.total}</td>
-              <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(s.operators)}</td>
-            </tr>
-          `).join('')
-          : '<tr><td colspan="5" class="py-8 text-center text-slate-400">No matching stations.</td></tr>';
-      }
-
       // =====================================================================
       // NAVIGATION & EVENTS
       // =====================================================================
@@ -1548,7 +1493,6 @@
       });
       document.getElementById('rs-class-filter').addEventListener('change', renderRollingStockTables);
       document.getElementById('rs-unit-search').addEventListener('input', renderRollingStockTables);
-      document.getElementById('st-search').addEventListener('input', renderStationsTable);
       const stationMapSearch = document.getElementById('st-map-search');
       const stationMapSearchResults = document.getElementById('st-map-search-results');
       document.getElementById('st-map-search-form').addEventListener('submit', event => {
@@ -1602,21 +1546,6 @@
           btn.className = 'rs-sort-btn text-[#38bdf8]';
           btn.textContent = `${btn.textContent} ${state.rsSort.dir === 'desc' ? '↓' : '↑'}`;
           renderRollingStockTables();
-        });
-      });
-
-      document.querySelectorAll('.st-sort-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.sort;
-          state.stSort.dir = (state.stSort.key === key && state.stSort.dir === 'desc') ? 'asc' : 'desc';
-          state.stSort.key = key;
-          document.querySelectorAll('.st-sort-btn').forEach(b => {
-            b.className = 'st-sort-btn hover:text-white';
-            b.textContent = b.textContent.replace(/ [↑↓]$/, '');
-          });
-          btn.className = 'st-sort-btn text-[#38bdf8]';
-          btn.textContent = `${btn.textContent} ${state.stSort.dir === 'desc' ? '↓' : '↑'}`;
-          renderStationsTable();
         });
       });
 
