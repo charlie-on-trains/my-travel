@@ -215,7 +215,9 @@
           <table class="w-full text-left text-sm">
             <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
               <tr>
-                <th class="py-3 px-4 font-semibold">Date / Time</th>
+                <th id="all-journeys-date-header" class="py-3 px-4 font-semibold" aria-sort="descending">
+                  <button type="button" id="all-journeys-date-sort" class="hover:text-white" aria-label="Sort oldest to newest">Date / Time ↓</button>
+                </th>
                 <th class="py-3 px-4 font-semibold">Origin → Destination</th>
                 <th class="py-3 px-4 font-semibold">Operator</th>
                 <th class="py-3 px-4 font-semibold">Headcode / Identity</th>
@@ -445,6 +447,7 @@
         },
         activePage: 'overview',
         journeyPage: 0,
+        journeySortDir: 'desc',
         charts: {},
         rsSort: { key: 'sightings', dir: 'desc' },
         stSort: { key: 'total', dir: 'desc' }
@@ -869,10 +872,38 @@
 
       function renderAllJourneys() {
         const query = document.getElementById('all-journeys-search').value.trim().toLowerCase();
-        const filtered = state.data.journeys.filter(journey => matchesJourney(journey, query));
+        const filtered = state.data.journeys
+          .filter(journey => matchesJourney(journey, query))
+          .sort((a, b) => {
+            if (!a.date || !b.date) {
+              if (!a.date && b.date) return 1;
+              if (a.date && !b.date) return -1;
+            }
+            const dateOrder = (a.date || '').localeCompare(b.date || '');
+            if (dateOrder) return state.journeySortDir === 'asc' ? dateOrder : -dateOrder;
+
+            if (!a.departure_time || !b.departure_time) {
+              if (!a.departure_time && b.departure_time) return 1;
+              if (a.departure_time && !b.departure_time) return -1;
+            }
+            const timeOrder = (a.departure_time || '').localeCompare(b.departure_time || '');
+            return state.journeySortDir === 'asc' ? timeOrder : -timeOrder;
+          });
         const pageSize = 50;
         const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
         state.journeyPage = Math.min(state.journeyPage, pageCount - 1);
+
+        const sortButton = document.getElementById('all-journeys-date-sort');
+        const sortArrow = state.journeySortDir === 'desc' ? '↓' : '↑';
+        sortButton.textContent = `Date / Time ${sortArrow}`;
+        sortButton.setAttribute(
+          'aria-label',
+          state.journeySortDir === 'desc' ? 'Sort oldest to newest' : 'Sort newest to oldest'
+        );
+        document.getElementById('all-journeys-date-header').setAttribute(
+          'aria-sort',
+          state.journeySortDir === 'desc' ? 'descending' : 'ascending'
+        );
 
         const start = state.journeyPage * pageSize;
         const pageRows = filtered.slice(start, start + pageSize);
@@ -1069,6 +1100,11 @@
       document.getElementById('refresh-data-btn').addEventListener('click', () => fetchLiveSheet(true));
 
       document.getElementById('all-journeys-search').addEventListener('input', () => {
+        state.journeyPage = 0;
+        renderAllJourneys();
+      });
+      document.getElementById('all-journeys-date-sort').addEventListener('click', () => {
+        state.journeySortDir = state.journeySortDir === 'desc' ? 'asc' : 'desc';
         state.journeyPage = 0;
         renderAllJourneys();
       });
