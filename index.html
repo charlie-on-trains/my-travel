@@ -347,9 +347,13 @@
           <div>
             <h3 class="text-base font-bold text-[#f8fafc]">National Rail station map</h3>
           </div>
-          <div class="flex items-center gap-4 text-xs text-slate-300" aria-label="Map legend">
-            <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#22c55e] border border-[#0f172a]"></span>Visited</span>
-            <span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#ef4444] border border-[#0f172a]"></span>Not visited</span>
+          <div class="flex items-center gap-4 text-xs text-slate-300" aria-label="Toggle map station visibility">
+            <button id="st-map-toggle-visited" type="button" aria-pressed="true" aria-controls="stations-map" class="inline-flex items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]">
+              <span class="w-3 h-3 rounded-full bg-[#22c55e] border border-[#0f172a]"></span>Visited
+            </button>
+            <button id="st-map-toggle-unvisited" type="button" aria-pressed="true" aria-controls="stations-map" class="inline-flex items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]">
+              <span class="w-3 h-3 rounded-full bg-[#ef4444] border border-[#0f172a]"></span>Not visited
+            </button>
           </div>
         </div>
         <div class="border-b border-[#334155] p-4 space-y-3">
@@ -357,12 +361,6 @@
             <label class="sr-only" for="st-map-search">Search stations by name or three-letter code</label>
             <input id="st-map-search" type="search" autocomplete="off" placeholder="Find a station by name or code…" class="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-[#38bdf8] text-[#0f172a] text-sm font-semibold hover:bg-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Find station</button>
-            <label class="sr-only" for="st-map-filter">Filter map stations</label>
-            <select id="st-map-filter" class="px-3.5 py-2 rounded-xl bg-[#0f172a] border border-[#334155] text-sm text-[#f8fafc] focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/60">
-              <option value="all">All stations</option>
-              <option value="visited">Visited</option>
-              <option value="unvisited">Not visited</option>
-            </select>
           </form>
           <div id="st-map-search-results" class="hidden max-h-56 overflow-y-auto rounded-xl border border-[#334155] bg-[#0f172a]" role="group" aria-label="Station search results"></div>
           <p id="st-map-search-status" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
@@ -563,6 +561,7 @@
         stationMap: null,
         stationMarkers: null,
         stationMarkerRecords: [],
+        stationMapVisibility: { visited: true, unvisited: true },
         highlightedStationCode: null,
         rsSort: { key: 'sightings', dir: 'desc' },
         stSort: { key: 'total', dir: 'desc' }
@@ -1282,10 +1281,10 @@
       }
 
       function updateStationMapVisibility() {
-        const filter = document.getElementById('st-map-filter').value;
         for (const record of state.stationMarkerRecords) {
-          const visible = filter === 'all' || (filter === 'visited' && record.visited) ||
-            (filter === 'unvisited' && !record.visited);
+          const visible = record.visited
+            ? state.stationMapVisibility.visited
+            : state.stationMapVisibility.unvisited;
           const highlighted = record.station.code === state.highlightedStationCode;
           record.marker.setStyle({
             radius: highlighted ? 10 : 5.5,
@@ -1295,6 +1294,13 @@
             fillOpacity: visible ? (highlighted ? 0.98 : 0.95) : 0,
             opacity: visible ? 1 : 0
           });
+        }
+        for (const category of ['visited', 'unvisited']) {
+          const button = document.getElementById(`st-map-toggle-${category}`);
+          const visible = state.stationMapVisibility[category];
+          button.setAttribute('aria-pressed', String(visible));
+          button.classList.toggle('opacity-40', !visible);
+          button.classList.toggle('line-through', !visible);
         }
       }
 
@@ -1359,9 +1365,9 @@
           feedback.textContent = 'The map is unavailable right now, so this station cannot be shown.';
           return;
         }
-        const filter = document.getElementById('st-map-filter');
-        if ((filter.value === 'visited' && !record.visited) || (filter.value === 'unvisited' && record.visited)) {
-          filter.value = record.visited ? 'visited' : 'unvisited';
+        const category = record.visited ? 'visited' : 'unvisited';
+        if (!state.stationMapVisibility[category]) {
+          state.stationMapVisibility[category] = true;
         }
         state.highlightedStationCode = station.code;
         updateStationMapVisibility();
@@ -1575,7 +1581,14 @@
         const station = state.stationReference.find(item => item.code === result.dataset.stationCode);
         if (station) focusStationOnMap(station);
       });
-      document.getElementById('st-map-filter').addEventListener('change', updateStationMapVisibility);
+      document.getElementById('st-map-toggle-visited').addEventListener('click', () => {
+        state.stationMapVisibility.visited = !state.stationMapVisibility.visited;
+        updateStationMapVisibility();
+      });
+      document.getElementById('st-map-toggle-unvisited').addEventListener('click', () => {
+        state.stationMapVisibility.unvisited = !state.stationMapVisibility.unvisited;
+        updateStationMapVisibility();
+      });
 
       document.querySelectorAll('.rs-sort-btn').forEach(btn => {
         btn.addEventListener('click', () => {
