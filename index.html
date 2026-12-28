@@ -855,7 +855,7 @@
           <tr class="hover:bg-[#334155]/30 transition">
             <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-300">
               <span>${escapeHtml(journey.date || '—')}</span>
-              <span class="block text-xs text-slate-500">${escapeHtml(journey.departure_time || '—')}</span>
+              <span class="block text-xs text-slate-500">${escapeHtml(journey.departure_time ? journey.departure_time.slice(0, 5) : '—')}</span>
             </td>
             <td class="py-3 px-4 font-medium text-[#f8fafc]">${escapeHtml(journey.origin_name)} <span class="text-slate-500 mx-1">→</span> ${escapeHtml(journey.destination_name)}</td>
             <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(journey.operator_name)}</td>
