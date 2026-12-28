@@ -1,3 +1,5 @@
+---
+---
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -360,6 +362,13 @@
     </section>
   </main>
 
+  <footer class="border-t border-[#334155] bg-[#0f172a]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <p>Created by <span class="font-semibold text-slate-300">CharlieOnTrains</span> · © <span id="copyright-year">2026</span> CharlieOnTrains</p>
+      <p>Build <a href="https://github.com/charlie-on-trains/my-travel/commit/{{ site.github.build_revision }}" class="font-mono text-[#38bdf8] hover:text-sky-300 underline underline-offset-2" title="View the source commit">{{ site.github.build_revision | slice: 0, 7 }}</a></p>
+    </div>
+  </footer>
+
   <script>
     const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSdzKtM7BsIKzYCs9Y4UAEyCK6AiQXK4CuuWITkVQzUtdaTiO6oyA-a0TllvzKwNMnwtntM0vnNv13x/pub?output=csv";
 
@@ -430,6 +439,7 @@
     // APP STATE & INIT
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('copyright-year').textContent = new Date().getFullYear();
       Chart.defaults.color = '#94a3b8';
       Chart.defaults.borderColor = '#334155';
       Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
