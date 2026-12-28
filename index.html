@@ -386,7 +386,7 @@
       <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
         <div class="mb-4">
           <h3 class="text-base font-bold text-[#f8fafc]">Top 15 Most Visited Stations</h3>
-          <p class="text-xs text-slate-400">Total recorded visits</p>
+          <p class="text-xs text-slate-400">Visits</p>
         </div>
         <div class="h-96 relative">
           <canvas id="chart-stations"></canvas>
@@ -1131,7 +1131,7 @@
           data: {
             labels: top15.map(s => s.station),
             datasets: [
-              { label: 'Total visits', data: top15.map(s => s.total), backgroundColor: '#22c55e', borderRadius: 3 }
+              { label: 'Visits', data: top15.map(s => s.total), backgroundColor: '#22c55e', borderRadius: 3 }
             ]
           },
           options: {
@@ -1403,7 +1403,7 @@
               <div class="min-w-36">
                 <strong class="text-sm">${escapeHtml(station.name)}</strong>
                 <p class="mt-1 text-xs text-slate-400">${escapeHtml(station.code)}</p>
-                <p class="mt-2 text-xs font-semibold ${visits ? 'text-emerald-400' : 'text-rose-400'}">${visits ? `${visits.total.toLocaleString()} total visits` : 'Not yet visited'}</p>
+                <p class="mt-2 text-xs font-semibold ${visits ? 'text-emerald-400' : 'text-rose-400'}">${visits ? `${visits.total.toLocaleString()} visits` : 'Not yet visited'}</p>
               </div>
             `);
             marker.addTo(state.stationMarkers);
