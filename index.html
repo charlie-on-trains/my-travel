@@ -1403,7 +1403,7 @@
               <div class="min-w-36">
                 <strong class="text-sm">${escapeHtml(station.name)}</strong>
                 <p class="mt-1 text-xs text-slate-400">${escapeHtml(station.code)}</p>
-                <p class="mt-2 text-xs font-semibold ${visits ? 'text-emerald-400' : 'text-rose-400'}">${visits ? `${visits.total.toLocaleString()} visits` : 'Not yet visited'}</p>
+                <p class="mt-2 text-xs font-semibold ${visits ? 'text-emerald-400' : 'text-rose-400'}">${visits ? `${visits.total.toLocaleString()} ${visits.total === 1 ? 'visit' : 'visits'}` : 'Not yet visited'}</p>
               </div>
             `);
             marker.addTo(state.stationMarkers);
