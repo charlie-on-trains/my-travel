@@ -186,6 +186,7 @@
                 <th class="py-3 px-4 font-semibold">Headcode / Identity</th>
                 <th class="py-3 px-4 font-semibold text-right">Distance</th>
                 <th class="py-3 px-4 font-semibold text-right">Arrival Delay</th>
+                <th class="py-3 px-4 font-semibold">Rolling Stock</th>
               </tr>
             </thead>
             <tbody id="journeys-tbody" class="divide-y divide-[#334155]/70"></tbody>
@@ -815,7 +816,7 @@
           return;
         }
 
-        tbody.innerHTML = rows.map(journeyRowMarkup).join('');
+        tbody.innerHTML = rows.map(journey => journeyRowMarkup(journey, true)).join('');
       }
 
       function matchesJourney(journey, query) {
