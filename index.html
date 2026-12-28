@@ -119,25 +119,25 @@
 
       <!-- EXACTLY 4 Top KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+        <button type="button" data-kpi-page="journeys" aria-label="Open All Journeys" class="kpi-link w-full text-left bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm transition hover:border-[#38bdf8]/70 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]/70">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unique Journeys</div>
           <div id="kpi-journeys" class="text-3xl font-extrabold text-[#f8fafc] mt-2 tabular-nums">—</div>
-        </div>
+        </button>
 
         <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Distance</div>
           <div id="kpi-distance" class="text-3xl font-extrabold text-[#38bdf8] mt-2 tabular-nums">—</div>
         </div>
 
-        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+        <button type="button" data-kpi-page="stations" aria-label="Open Visited Stations" class="kpi-link w-full text-left bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm transition hover:border-[#22c55e]/70 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unique Stations</div>
           <div id="kpi-stations" class="text-3xl font-extrabold text-[#22c55e] mt-2 tabular-nums">—</div>
-        </div>
+        </button>
 
-        <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm">
+        <button type="button" data-kpi-page="rolling-stock" aria-label="Open Rolling Stock" class="kpi-link w-full text-left bg-[#1e293b] border border-[#334155] rounded-2xl p-5 shadow-sm transition hover:border-[#38bdf8]/70 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]/70">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unique Rolling Stock</div>
           <div id="kpi-units" class="text-3xl font-extrabold text-[#f8fafc] mt-2 tabular-nums">—</div>
-        </div>
+        </button>
       </div>
 
       <!-- Charts Row -->
@@ -1065,6 +1065,7 @@
       }
 
       document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
+      document.querySelectorAll('.kpi-link').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.kpiPage)));
       document.getElementById('refresh-data-btn').addEventListener('click', () => fetchLiveSheet(true));
 
       document.getElementById('all-journeys-search').addEventListener('input', () => {
