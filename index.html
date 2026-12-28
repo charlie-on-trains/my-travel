@@ -819,7 +819,7 @@
 
       function renderJourneysTable() {
         const rows = state.data.recent_journeys;
-        document.getElementById('ov-table-count').textContent = `Latest ${rows.length} of ${state.data.journeys.length} deduplicated trips`;
+        document.getElementById('ov-table-count').textContent = 'Most Recent 10 Trips';
         const tbody = document.getElementById('journeys-tbody');
         if (!rows.length) {
           tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No journeys to display.</td></tr>';
