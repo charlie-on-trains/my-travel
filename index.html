@@ -180,7 +180,7 @@
           <table class="w-full text-left text-sm">
             <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
               <tr>
-                <th class="py-3 px-4 font-semibold">Date</th>
+                <th class="py-3 px-4 font-semibold">Date / Time</th>
                 <th class="py-3 px-4 font-semibold">Origin → Destination</th>
                 <th class="py-3 px-4 font-semibold">Operator</th>
                 <th class="py-3 px-4 font-semibold">Headcode / Identity</th>
@@ -215,7 +215,7 @@
           <table class="w-full text-left text-sm">
             <thead class="bg-[#0f172a]/70 text-slate-400 text-xs uppercase tracking-wider border-b border-[#334155]">
               <tr>
-                <th class="py-3 px-4 font-semibold">Date</th>
+                <th class="py-3 px-4 font-semibold">Date / Time</th>
                 <th class="py-3 px-4 font-semibold">Origin → Destination</th>
                 <th class="py-3 px-4 font-semibold">Operator</th>
                 <th class="py-3 px-4 font-semibold">Headcode / Identity</th>
@@ -408,6 +408,14 @@
       return s.slice(0, 10);
     }
 
+    function extractTime(ts) {
+      if (!ts) return '';
+      const match = String(ts).trim().match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      return match
+        ? `${String(match[1]).padStart(2, '0')}:${match[2]}:${match[3] || '00'}`
+        : '';
+    }
+
     function calcDelayMinutes(actualStr, planStr) {
       if (!actualStr || !planStr) return null;
       const act = new Date(String(actualStr).replace(' ', 'T'));
@@ -519,6 +527,7 @@
 
           const depStr = row.time_departure_act || row.time_departure_plan || '';
           const date = extractDate(depStr);
+          const departure_time = extractTime(depStr);
           const arrDelay = calcDelayMinutes(row.time_arrival_act, row.time_arrival_plan);
 
           // 1. Deduplicated Journey Aggregation
@@ -526,6 +535,7 @@
           if (!journeysMap.has(jKey)) {
             journeysMap.set(jKey, {
               date,
+              departure_time,
               origin_name: origin,
               destination_name: dest,
               operator_name: op,
@@ -562,7 +572,9 @@
             }
           }
 
-          if (unitId) journeysMap.get(jKey).rolling_stock.set(unitId, cls);
+          const journey = journeysMap.get(jKey);
+          if (departure_time && !journey.departure_time) journey.departure_time = departure_time;
+          if (unitId) journey.rolling_stock.set(unitId, cls);
 
           // 2. Rolling Stock Aggregation (ALL rows with non-empty vehicle_identifier)
           if (unitId) {
@@ -591,7 +603,10 @@
             ...journey,
             rolling_stock: Array.from(journey.rolling_stock, ([unit_num, class_num]) => ({ unit_num, class_num }))
           }))
-          .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+          .sort((a, b) => {
+            if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+            return a.departure_time < b.departure_time ? 1 : a.departure_time > b.departure_time ? -1 : 0;
+          });
 
         return {
           summary: {
@@ -834,7 +849,10 @@
 
         return `
           <tr class="hover:bg-[#334155]/30 transition">
-            <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-300">${escapeHtml(journey.date || '—')}</td>
+            <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-300">
+              <span>${escapeHtml(journey.date || '—')}</span>
+              <span class="block text-xs text-slate-500">${escapeHtml(journey.departure_time || '—')}</span>
+            </td>
             <td class="py-3 px-4 font-medium text-[#f8fafc]">${escapeHtml(journey.origin_name)} <span class="text-slate-500 mx-1">→</span> ${escapeHtml(journey.destination_name)}</td>
             <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(journey.operator_name)}</td>
             <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#38bdf8] font-mono text-xs">${escapeHtml(journey.identity || '—')}</span></td>
