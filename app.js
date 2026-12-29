@@ -828,7 +828,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function loadStationReference() {
     if (!state.stationReferencePromise) {
-      state.stationReferencePromise = fetch('./data/national-rail-stations.csv')
+      const stationCsvUrl = new URL('./data/national-rail-stations.csv', window.location.href);
+      stationCsvUrl.searchParams.set('updated', Date.now().toString());
+      state.stationReferencePromise = fetch(stationCsvUrl, { cache: 'no-store' })
         .then(response => {
           if (!response.ok) throw new Error(`Station reference request failed (HTTP ${response.status})`);
           return response.text();
