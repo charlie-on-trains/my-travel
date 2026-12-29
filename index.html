@@ -310,6 +310,28 @@
         </div>
       </div>
 
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
+        <div class="mb-4">
+          <h3 class="text-sm font-bold text-[#f8fafc]">Regional completion</h3>
+          <p class="text-xs text-slate-400 mt-1">Stations visited in each region</p>
+        </div>
+        <div id="st-region-progress" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" aria-live="polite">
+          <p class="text-sm text-slate-400">Loading regional progress…</p>
+        </div>
+      </div>
+      <template id="st-region-progress-template">
+        <article class="rounded-xl border border-[#334155] bg-[#0f172a]/60 p-4">
+          <div class="flex items-baseline justify-between gap-3">
+            <h4 data-region-name class="text-sm font-semibold text-[#f8fafc]"></h4>
+            <p data-region-percent class="shrink-0 text-sm font-bold text-slate-200 tabular-nums"></p>
+          </div>
+          <p data-region-count class="mt-1 text-xs text-slate-400 tabular-nums"></p>
+          <div data-region-track class="mt-3 h-2 rounded-full bg-[#0f172a] overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div data-region-bar class="h-full rounded-full bg-[#22c55e] transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </article>
+      </template>
+
       <div class="bg-[#1e293b] border border-[#334155] rounded-2xl overflow-hidden">
         <div class="p-5 border-b border-[#334155] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>

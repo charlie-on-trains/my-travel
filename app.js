@@ -59,6 +59,19 @@ const NON_NATIONAL_RAIL_STOPS = new Set([
   'parkgate',
   'sheffieldcathedral'
 ]);
+const STATION_REGIONS = [
+  'North East',
+  'North West',
+  'Yorkshire and the Humber',
+  'East Midlands',
+  'West Midlands',
+  'East of England',
+  'London',
+  'South East',
+  'South West',
+  'Wales',
+  'Scotland'
+];
 
 function stationMatchKey(name) {
   const key = normalizeStationName(name);
@@ -779,9 +792,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (rows.length < 2) throw new Error('The station CSV has no station rows.');
     const headers = rows[0].map(value => value.trim().toLowerCase());
-    const columns = ['name', 'code', 'latitude', 'longitude'].map(header => headers.indexOf(header));
+    const columns = ['name', 'code', 'latitude', 'longitude', 'region'].map(header => headers.indexOf(header));
     if (columns.some(column => column < 0)) {
-      throw new Error('The station CSV must have name, code, latitude, and longitude columns.');
+      throw new Error('The station CSV must have name, code, latitude, longitude, and region columns.');
     }
 
     const seenCodes = new Set();
@@ -790,9 +803,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const code = (values[columns[1]] || '').trim().toUpperCase();
       const latitudeValue = (values[columns[2]] || '').trim();
       const longitudeValue = (values[columns[3]] || '').trim();
+      const region = (values[columns[4]] || '').trim();
       if (!name || !code) throw new Error(`Station CSV row ${index + 2} is missing a name or code.`);
       if (seenCodes.has(code)) throw new Error(`Station CSV contains duplicate code ${code}.`);
       seenCodes.add(code);
+      if (!STATION_REGIONS.includes(region)) {
+        throw new Error(`Station CSV row ${index + 2} has a missing or invalid region.`);
+      }
 
       const hasLatitude = latitudeValue !== '';
       const hasLongitude = longitudeValue !== '';
@@ -805,7 +822,7 @@ document.addEventListener('DOMContentLoaded', () => {
         !Number.isFinite(lon) || lon < -180 || lon > 180)) {
         throw new Error(`Station CSV row ${index + 2} has invalid coordinates.`);
       }
-      return { id: code, code, name, lat, lon };
+      return { id: code, code, name, lat, lon, region };
     });
   }
 
@@ -840,6 +857,33 @@ document.addEventListener('DOMContentLoaded', () => {
     nationalBar.style.width = `${nationalPercent}%`;
     nationalBar.parentElement.setAttribute('aria-valuenow', String(Math.round(nationalPercent)));
 
+    const regionCounts = new Map(STATION_REGIONS.map(region => [region, { total: 0, visited: 0 }]));
+    for (const station of stations) {
+      const counts = regionCounts.get(station.region);
+      if (!counts) throw new Error(`Station ${station.code} has an invalid region.`);
+      counts.total += 1;
+      if (visited(station)) counts.visited += 1;
+    }
+
+    const regionContainer = document.getElementById('st-region-progress');
+    const cardTemplate = document.getElementById('st-region-progress-template');
+    const regionCards = document.createDocumentFragment();
+    for (const region of STATION_REGIONS) {
+      const { total, visited: regionVisited } = regionCounts.get(region);
+      const percent = total ? (regionVisited / total) * 100 : 0;
+      const card = cardTemplate.content.firstElementChild.cloneNode(true);
+      card.querySelector('[data-region-name]').textContent = region;
+      card.querySelector('[data-region-count]').textContent =
+        `${regionVisited.toLocaleString()} of ${total.toLocaleString()} stations`;
+      card.querySelector('[data-region-percent]').textContent = `${percent.toFixed(1)}%`;
+      const track = card.querySelector('[data-region-track]');
+      track.setAttribute('aria-label', `${region} stations visited`);
+      track.setAttribute('aria-valuenow', percent.toFixed(1));
+      track.setAttribute('aria-valuetext', `${regionVisited} of ${total} stations visited`);
+      card.querySelector('[data-region-bar]').style.width = `${percent}%`;
+      regionCards.append(card);
+    }
+    regionContainer.replaceChildren(regionCards);
   }
 
   function updateStationMapVisibility() {
@@ -958,6 +1002,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('st-map-status');
     status.textContent = 'Loading station map…';
     loadStationReference().then(stations => {
+      const visitsByName = new Map(state.data.station_visits.map(visit => [visit.key, visit]));
+      renderStationProgress(stations, visitsByName);
       if (!window.L) throw new Error('The map library did not load. Check your connection and refresh the page.');
       const shouldFitBounds = !state.stationMap;
       if (!state.stationMap) {
@@ -972,7 +1018,6 @@ document.addEventListener('DOMContentLoaded', () => {
         state.stationMarkers = L.layerGroup().addTo(state.stationMap);
       }
 
-      const visitsByName = new Map(state.data.station_visits.map(visit => [visit.key, visit]));
       state.stationMarkers.clearLayers();
       state.stationMarkerRecords = [];
       state.highlightedStationCode = null;
@@ -1001,7 +1046,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       updateStationMapVisibility();
-      renderStationProgress(stations, visitsByName);
       const matchedNames = new Set(stations.map(station => stationMatchKey(station.name)));
       const outOfScope = state.data.station_visits.filter(visit =>
         visit.names.some(name => NON_NATIONAL_RAIL_STOPS.has(normalizeStationName(name)))
