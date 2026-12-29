@@ -15,11 +15,12 @@ location. Contains Ordnance Survey data © Crown copyright and database right
 2014; see the [boundary data
 licence](https://github.com/martinjc/UK-GeoJSON/blob/master/json/administrative/licence.ons.md).
 
-To add a station, edit this CSV in GitHub and add a row with its name, unique
-three-letter code, and region. Add both coordinates when known; otherwise leave
-both fields blank. Keep the header unchanged and do not add duplicate codes.
-The page reads the CSV directly, so no generated data file or build step is
-needed.
+To add a station, run `node tools/add-station.mjs` from a clean checkout of this
+repository on the `main` branch. The helper pulls the latest CSV, prompts for
+the station details, checks for duplicate codes and valid coordinates/regions,
+then asks for confirmation before committing the CSV change and pushing it to
+GitHub. It uses the existing `gh` CLI login and does not ask for or store a
+token. Configure `gh auth login` and your Git commit name/email first.
 
 The supplied spreadsheet did not identify the station list's source or licence.
 Confirm its redistribution terms before deploying the data publicly.
