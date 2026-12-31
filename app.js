@@ -72,6 +72,7 @@ const STATION_REGIONS = [
   'Wales',
   'Scotland'
 ];
+const STATION_MILESTONES = [1, 10, 50, 100, 250, 500, 1000, 1500, 2000, 2500];
 
 function stationMatchKey(name) {
   const key = normalizeStationName(name);
@@ -886,6 +887,56 @@ document.addEventListener('DOMContentLoaded', () => {
       regionCards.append(card);
     }
     regionContainer.replaceChildren(regionCards);
+
+    const stationByKey = new Map(stations.map(station => [stationMatchKey(station.name), station]));
+    const firstVisits = new Map();
+    const chronologicalJourneys = [...state.data.journeys].sort((a, b) => {
+      if (a.date !== b.date) {
+        if (!a.date) return 1;
+        if (!b.date) return -1;
+        return a.date.localeCompare(b.date);
+      }
+      return String(a.departure_time || '').localeCompare(String(b.departure_time || ''));
+    });
+    for (const journey of chronologicalJourneys) {
+      for (const name of [journey.origin_name, journey.destination_name]) {
+        const station = stationByKey.get(stationMatchKey(name));
+        if (station && visited(station) && !firstVisits.has(station.code)) {
+          firstVisits.set(station.code, { station, date: journey.date });
+        }
+      }
+    }
+    const visitedStations = Array.from(firstVisits.values());
+
+    const ordinal = number => {
+      const lastTwoDigits = number % 100;
+      if (lastTwoDigits >= 11 && lastTwoDigits <= 13) return `${number}th`;
+      return `${number}${{ 1: 'st', 2: 'nd', 3: 'rd' }[number % 10] || 'th'}`;
+    };
+    const milestoneContainer = document.getElementById('st-station-milestones');
+    const milestoneTemplate = document.getElementById('st-station-milestone-template');
+    const milestoneCards = document.createDocumentFragment();
+    for (const milestone of STATION_MILESTONES) {
+      const card = milestoneTemplate.content.firstElementChild.cloneNode(true);
+      card.querySelector('[data-milestone-number]').textContent = `${ordinal(milestone)} station`;
+      const firstVisit = visitedStations[milestone - 1];
+      if (firstVisit) {
+        card.querySelector('[data-milestone-station]').textContent =
+          `${firstVisit.station.name} (${firstVisit.station.code})`;
+        const parsedDate = firstVisit.date ? new Date(`${firstVisit.date}T00:00:00`) : null;
+        const date = parsedDate && !Number.isNaN(parsedDate.getTime())
+          ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsedDate)
+          : firstVisit.date || 'Date not recorded';
+        card.querySelector('[data-milestone-date]').textContent = `Visited ${date}`;
+      } else {
+        card.querySelector('[data-milestone-station]').textContent = 'Not reached yet';
+        const remaining = Math.max(0, milestone - firstVisits.size);
+        card.querySelector('[data-milestone-date]').textContent =
+          `${remaining.toLocaleString()} more ${remaining === 1 ? 'station' : 'stations'} to go`;
+      }
+      milestoneCards.append(card);
+    }
+    milestoneContainer.replaceChildren(milestoneCards);
   }
 
   function updateStationMapVisibility() {

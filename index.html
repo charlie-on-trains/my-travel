@@ -339,6 +339,23 @@
 
       <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
         <div class="mb-4">
+          <h3 class="text-sm font-bold text-[#f8fafc]">Station milestones</h3>
+          <p class="text-xs text-slate-400 mt-1">The station first recorded at each visited-station milestone</p>
+        </div>
+        <div id="st-station-milestones" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" aria-live="polite">
+          <p class="text-sm text-slate-400">Loading station milestones…</p>
+        </div>
+      </div>
+      <template id="st-station-milestone-template">
+        <article class="rounded-xl border border-[#334155] bg-[#0f172a]/60 p-4">
+          <p data-milestone-number class="text-xs font-semibold uppercase tracking-wider text-[#38bdf8]"></p>
+          <p data-milestone-station class="mt-2 text-sm font-semibold text-[#f8fafc]"></p>
+          <p data-milestone-date class="mt-1 text-xs text-slate-400"></p>
+        </article>
+      </template>
+
+      <div class="bg-[#1e293b] border border-[#334155] rounded-2xl p-5">
+        <div class="mb-4">
           <h3 class="text-sm font-bold text-[#f8fafc]">Regional completion</h3>
           <p class="text-xs text-slate-400 mt-1">Stations visited in each region</p>
         </div>
