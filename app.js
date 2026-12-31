@@ -72,7 +72,7 @@ const STATION_REGIONS = [
   'Wales',
   'Scotland'
 ];
-const STATION_MILESTONES = [1, 10, 50, 100, 250, 500, 1000, 1500, 2000, 2500];
+const STATION_MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000, 1500, 2000, 2500];
 
 function stationMatchKey(name) {
   const key = normalizeStationName(name);
