@@ -213,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const origin = String(row.origin_name || 'Unknown').trim();
       const dest = String(row.destination_name || 'Unknown').trim();
       const op = String(row.operator_name || 'Unknown').trim();
+      const operatorCode = String(row.operator_code || '').trim().toUpperCase();
       const identity = String(row.identity || '—').trim();
       const miles = parseFloat(row.distance_miles) || 0;
       const unitId = cleanIntString(row.vehicle_identifier);
@@ -234,6 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
           origin_name: origin,
           destination_name: dest,
           operator_name: op,
+          operator_code: operatorCode,
           identity,
           distance_miles: miles,
           arr_delay_min: arrDelay,
@@ -265,6 +267,8 @@ document.addEventListener('DOMContentLoaded', () => {
           sD.total += 1;
           sD.ops.add(op);
         }
+      } else if (!journeysMap.get(jKey).operator_code && operatorCode) {
+        journeysMap.get(jKey).operator_code = operatorCode;
       }
 
       const journey = journeysMap.get(jKey);
@@ -597,11 +601,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const query = document.getElementById('all-journeys-search').value.trim().toLowerCase();
     const operatorSelect = document.getElementById('all-journeys-operator');
     const selectedOperator = operatorSelect.value;
+    const operatorCodes = new Map();
+    state.data.journeys.forEach(journey => {
+      if (!journey.operator_name || !journey.operator_code) return;
+      if (!operatorCodes.has(journey.operator_name)) operatorCodes.set(journey.operator_name, new Set());
+      operatorCodes.get(journey.operator_name).add(journey.operator_code);
+    });
     const operators = Array.from(new Set(state.data.journeys.map(journey => journey.operator_name)))
       .filter(Boolean)
       .sort((a, b) => a.localeCompare(b));
     operatorSelect.innerHTML = '<option value="">All operators</option>' +
-      operators.map(operator => `<option value="${escapeHtml(operator)}">${escapeHtml(operator)}</option>`).join('');
+      operators.map(operator => {
+        const codes = operatorCodes.get(operator);
+        const code = codes?.size === 1 ? ` (${Array.from(codes)[0]})` : '';
+        return `<option value="${escapeHtml(operator)}">${escapeHtml(`${operator}${code}`)}</option>`;
+      }).join('');
     operatorSelect.value = operators.includes(selectedOperator) ? selectedOperator : '';
 
     const dateFrom = document.getElementById('all-journeys-date-from').value;
