@@ -361,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         names: Array.from(visit.names).sort()
       })),
       journeys,
-      recent_journeys: journeys.slice(0, 10)
+      recent_journeys: journeys.slice(0, 5)
     };
   }
 
@@ -475,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
           },
           {
             type: 'line',
-            label: 'Miles',
+            label: 'Miles travelled',
             data: chartRows.map(m => +m.miles.toFixed(1)),
             yAxisID: 'yMiles',
             borderColor: '#22c55e',
@@ -493,7 +493,20 @@ document.addEventListener('DOMContentLoaded', () => {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: true, position: 'top' } },
+        plugins: {
+          legend: { display: true, position: 'top' },
+          tooltip: {
+            callbacks: {
+              label(context) {
+                const value = context.parsed.y;
+                if (context.dataset.yAxisID === 'yMiles') {
+                  return ` Miles: ${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} mi`;
+                }
+                return ` Journeys: ${value.toLocaleString()}`;
+              }
+            }
+          }
+        },
         scales: {
           x: { grid: { display: false }, ticks: { maxRotation: 45, font: { size: 10 } } },
           yJourneys: {
@@ -509,7 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
             position: 'right',
             beginAtZero: true,
             grid: { drawOnChartArea: false },
-            title: { display: true, text: 'Miles', color: '#22c55e' },
+            title: { display: true, text: 'Miles travelled', color: '#22c55e' },
             ticks: { color: '#22c55e' }
           }
         }
@@ -519,10 +532,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderJourneysTable() {
     const rows = state.data.recent_journeys;
-    document.getElementById('ov-table-count').textContent = 'Most Recent 10 Trips';
+    document.getElementById('ov-table-count').textContent = 'Most Recent 5 Trips';
     const tbody = document.getElementById('journeys-tbody');
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No journeys to display.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">No journeys to display.</td></tr>';
       return;
     }
 
@@ -582,8 +595,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderAllJourneys() {
     const query = document.getElementById('all-journeys-search').value.trim().toLowerCase();
+    const operatorSelect = document.getElementById('all-journeys-operator');
+    const selectedOperator = operatorSelect.value;
+    const operators = Array.from(new Set(state.data.journeys.map(journey => journey.operator_name)))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+    operatorSelect.innerHTML = '<option value="">All operators</option>' +
+      operators.map(operator => `<option value="${escapeHtml(operator)}">${escapeHtml(operator)}</option>`).join('');
+    operatorSelect.value = operators.includes(selectedOperator) ? selectedOperator : '';
+
+    const dateFrom = document.getElementById('all-journeys-date-from').value;
+    const dateTo = document.getElementById('all-journeys-date-to').value;
+    const hasDateRange = Boolean(dateFrom || dateTo);
     const filtered = state.data.journeys
-      .filter(journey => matchesJourney(journey, query))
+      .filter(journey =>
+        matchesJourney(journey, query) &&
+        (!operatorSelect.value || journey.operator_name === operatorSelect.value) &&
+        (!hasDateRange || (journey.date &&
+          (!dateFrom || journey.date >= dateFrom) &&
+          (!dateTo || journey.date <= dateTo)))
+      )
       .sort((a, b) => {
         if (!a.date || !b.date) {
           if (!a.date && b.date) return 1;
@@ -619,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pageRows = filtered.slice(start, start + pageSize);
     const countText = filtered.length
       ? `Showing ${start + 1}–${Math.min(start + pageSize, filtered.length)} of ${filtered.length} journeys`
-      : 'No matching journeys';
+      : 'No journeys match these filters';
     document.getElementById('all-journeys-count').textContent = countText;
     document.getElementById('all-journeys-page').textContent = `Page ${state.journeyPage + 1} of ${pageCount}`;
     document.getElementById('all-journeys-prev').disabled = state.journeyPage === 0;
@@ -628,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tbody = document.getElementById('all-journeys-tbody');
     tbody.innerHTML = pageRows.length
       ? pageRows.map(journey => journeyRowMarkup(journey, true)).join('')
-      : '<tr><td colspan="7" class="py-8 text-center text-slate-400">No journeys match your search.</td></tr>';
+      : '<tr><td colspan="7" class="py-8 text-center text-slate-400">No journeys match these filters.</td></tr>';
   }
 
   // =====================================================================
@@ -1166,6 +1197,18 @@ document.addEventListener('DOMContentLoaded', () => {
     state.journeyPage = 0;
     renderAllJourneys();
   });
+  document.getElementById('all-journeys-operator').addEventListener('change', () => {
+    state.journeyPage = 0;
+    renderAllJourneys();
+  });
+  document.getElementById('all-journeys-date-from').addEventListener('change', () => {
+    state.journeyPage = 0;
+    renderAllJourneys();
+  });
+  document.getElementById('all-journeys-date-to').addEventListener('change', () => {
+    state.journeyPage = 0;
+    renderAllJourneys();
+  });
   document.getElementById('all-journeys-date-sort').addEventListener('click', () => {
     state.journeySortDir = state.journeySortDir === 'desc' ? 'asc' : 'desc';
     state.journeyPage = 0;
@@ -1178,13 +1221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   document.getElementById('all-journeys-next').addEventListener('click', () => {
-    const pageCount = Math.ceil(
-      state.data.journeys.filter(journey => matchesJourney(
-        journey,
-        document.getElementById('all-journeys-search').value.trim().toLowerCase()
-      )).length / 50
-    );
-    if (state.journeyPage < pageCount - 1) {
+    if (!document.getElementById('all-journeys-next').disabled) {
       state.journeyPage += 1;
       renderAllJourneys();
     }
